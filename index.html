@@ -3718,8 +3718,7 @@ var qrcode = function() {
     return qrcode;
 }));
 </script>
-<script>const schoolRules={"rules":{".read":false,".write":false,"dream6":{"$room":{"settings":{".read":"auth != null",".write":"auth != null && $room.matches(/^[0-9A-F]{8}$/) && ((!data.exists() && (root.child('teachers').child(auth.uid).val() === true || auth.uid === '__TEACHER_UID__') && newData.child('owner').val() === auth.uid) || ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) && newData.child('owner').val() === auth.uid))",".validate":"newData.hasChildren(['owner','mode','groups']) && (newData.child('mode').val() === 'build' || newData.child('mode').val() === 'tour')","groups":{"$slot":{".validate":"$slot.matches(/^s([1-9]|1[0-5])$/) && (newData.val() === 't1' || newData.val() === 't2' || newData.val() === 't3')"}}},"seats":{".read":"auth != null && (root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid)","$slot":{".write":"auth != null && $slot.matches(/^s([1-9]|1[0-5])$/) && root.child('dream6').child($room).child('settings').exists() && ((!data.exists() && newData.val() === auth.uid && (root.child('dream6').child($room).child('users').child(auth.uid).val() == null || root.child('dream6').child($room).child('users').child(auth.uid).val() === $slot)) || (data.val() === auth.uid && (newData.val() === auth.uid || !newData.exists())) || ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) && !newData.exists()))"}},"users":{"$uid":{".read":"auth != null && (auth.uid === $uid || (root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid))",".write":"auth != null && ((auth.uid === $uid && (!newData.exists() || (newData.isString() && root.child('dream6').child($room).child('seats').child(newData.val()).val() === auth.uid))) || ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) && !newData.exists()))"}},"people":{".read":"auth != null && ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) || (root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid))","$uid":{".write":"auth != null && $uid === auth.uid && (!newData.exists() || (((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) && newData.child('slot').val() === 's0') || ((root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid) && newData.child('slot').val() === root.child('dream6').child($room).child('users').child(auth.uid).val())))",".validate":"newData.hasChildren(['slot','at','pose']) && newData.child('at').isNumber() && newData.child('at').val() <= now + 1000 && newData.child('pose').isString() && newData.child('pose').val().length < 1200","slot":{},"at":{},"pose":{},"$other":{".validate":false}}},"teams":{".read":"auth != null && ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) || (root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid))","$team":{".write":"auth != null && (root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid) && root.child('dream6').child($room).child('settings').child('mode').val() === 'build' && $team === root.child('dream6').child($room).child('settings').child('groups').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() && newData.exists()",".validate":"newData.hasChildren(['rev','map']) && newData.child('map').isString() && newData.child('map').val().length <= 1700000 && ((!data.exists() && newData.child('rev').val() === 1) || (data.exists() && newData.child('rev').val() === data.child('rev').val() + 1))","rev":{},"map":{},"$other":{".validate":false}}},"plots":{".read":"auth != null && ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) || (root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid))","$slot":{".write":"auth != null && $slot.matches(/^s([1-9]|1[0-5])$/) && newData.exists() && ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) || ((root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid) && root.child('dream6').child($room).child('users').child(auth.uid).val() === $slot && root.child('dream6').child($room).child('settings').child('mode').val() === 'build'))",".validate":"newData.isString() && newData.val().length <= 1700000"}},"fx":{".read":"auth != null && ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) || (root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid))","$scope":{"$cell":{".write":"auth != null && ((root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) || (root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid)) && ($scope.matches(/^(city|teams)_[st0-9_-]+$/) || (root.child('dream6').child($room).child('settings').child('owner').val() === auth.uid) || $scope === root.child('dream6').child($room).child('settings').child('groups').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val()) && $cell.matches(/^-?[0-9]+,-?[0-9]+,-?[0-9]+$/)",".validate":"newData.isString() && newData.val().length < 120"}}}}}}};
-// Only the three public Web app fields are used. Classroom permissions live in RTDB rules.
+<script>// Only the three public Web app fields are used. Classroom permissions live in RTDB rules.
 const cloud={config:null,client:null,session:null}
 function readWebConfig(text){
  const values={}
@@ -4036,11 +4035,6 @@ function showInvite(){
  $('chooseHost').hidden=roots.length===1
  function render(){
    const query=new URLSearchParams({room:room.code})
-   if(remote){
-     query.set('key',remote.apiKey)
-     query.set('project',remote.projectId)
-     query.set('db',remote.databaseURL.replace('https://',''))
-   }
    const url=$('chooseHost').value+'#'+query.toString()
    $('joinURL').value=url
    const qr=qrcode(0,'M')
@@ -4058,38 +4052,24 @@ async function copyField(id,button){
 }
 function startOnline(){
  const p=new URLSearchParams(location.hash.slice(1))
- if(/^[A-F0-9]{8}$/.test(p.get('room')||''))invitedCode=p.get('room')
- try{
-   if(invitedCode&&p.get('key')&&!lan){
-     cloud.config=readWebConfig(JSON.stringify({apiKey:p.get('key'),projectId:p.get('project'),databaseURL:'https://'+p.get('db')}))
-     qrConfig=true
-   }else if(!lan&&recall('dream6Config'))cloud.config=readWebConfig(recall('dream6Config'))
- }catch{note('온라인 설정을 확인해 주세요.')}
- if(invitedCode)setTimeout(classMenu,0)
+ cloud.config={"apiKey":"AIzaSyCNDsRvrowljHQ_4Gcb3MukdXijL3kWESM","projectId":"dreamtown-art-6-wooni","databaseURL":"https://dreamtown-art-6-wooni-default-rtdb.asia-southeast1.firebasedatabase.app"}
+ if(/^[A-F0-9]{8}$/.test(p.get('room')||'')){
+  invitedCode=p.get('room');qrConfig=true;setTimeout(classMenu,0)
+ }
 }
 function onlineSetup(){
- modal('Firebase 연결','<section id="setup6"><p>선생님이 처음 한 번만 설정해요. 학생은 선생님이 공유한 QR로 입장하세요.</p>'+
- '<ol><li>새 수업용 Firebase 프로젝트에서 웹 앱을 등록하세요.</li><li>Authentication에서 익명 로그인을 켜고 Realtime Database를 잠금 모드로 만드세요.</li><li>프로젝트 설정에서 웹 앱의 firebaseConfig를 복사해 붙여 넣으세요.</li></ol>'+
- '<textarea aria-label="Firebase 웹 앱 설정" id="project6" spellcheck="false" placeholder="apiKey, projectId, databaseURL이 있는 웹 앱 설정"></textarea><small>비밀번호나 서비스 계정 비공개 키는 입력하지 마세요.</small>'+
- '<button class="primary full" id="check6">이 브라우저를 교사용으로 준비</button><p role="status" id="classError"></p>'+
- '<div id="register6" hidden><p>아래 규칙을 복사해 <b>새 수업용 프로젝트</b>의 Realtime Database → 규칙에 붙여 넣고 게시하세요. 기존 데이터베이스의 규칙을 덮어쓰지 마세요.</p>'+
- '<button class="full" id="copyRules">교사용 규칙 복사</button><textarea readonly hidden id="rulesText"></textarea><small>이 브라우저에서만 교실을 만들 수 있어요. 사이트 데이터를 지우면 교사 권한을 다시 등록해야 해요.</small></div>'+
- '<button class="full" id="back6">우리 반으로 돌아가기</button></section>')
- if(cloud.config)$('project6').value=JSON.stringify(cloud.config,null,2)
+ modal('선생님 등록','<section id="setup6"><p>꿈마을 전용 교실입니다. 학생은 선생님이 보여 주는 QR로 입장하세요.</p><p>선생님은 이 기기에서 처음 한 번만 개인 등록 코드를 입력하세요. 학생용 교실 코드와 달라요.</p><input type="password" id="teacherPin" aria-label="교사용 등록 코드" placeholder="교사용 등록 코드" autocomplete="off" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid #aacbc2;border-radius:12px"><button class="primary full" id="check6">선생님 등록하기</button><p role="status" id="classError"></p><button class="full" id="back6">우리 반으로 돌아가기</button></section>')
  $('back6').onclick=classMenu
- $('copyRules').onclick=()=>copyField('rulesText','copyRules')
  $('check6').onclick=()=>runTask(async()=>{
-   const raw=$('project6').value
-   if(/private_key|PRIVATE KEY|client_email|service_account/.test(raw))throw Error('서비스 계정 파일은 사용할 수 없어요. 웹 앱 설정을 넣어 주세요.')
-   const cfg=readWebConfig(raw)
-   try{
-     const client=await connectProject(cfg)
-     if(!/^[a-zA-Z0-9_-]+$/.test(client.uid))throw Error('인증 정보 확인이 필요해요.')
-     $('rulesText').value=JSON.stringify(schoolRules,null,2).replaceAll('__TEACHER_UID__',client.uid)
-     $('register6').hidden=false
-     $('classError').textContent='익명 인증 성공 · 규칙 게시 후 우리 반에서 교실을 만드세요.'
-     $('copyRules').scrollIntoView({block:'center'})
-   }catch(e){throw dbProblem(e)}
+   const pin=$('teacherPin').value.trim().toLowerCase()
+   if(!/^[0-9a-f]{32}$/.test(pin))throw Error('교사용 등록 코드 파일의 내용을 복사해 주세요.')
+   const {db,store,uid}=await connectProject(cloud.config)
+   try {await db.set(db.ref(store,'teachers/'+uid),pin)}
+   catch{throw Error('등록 코드와 인터넷 연결을 확인하세요.')}
+   $('teacherPin').value=''
+   remember('teacherReady6',uid)
+   classMenu()
+   $('classError').textContent='선생님 등록 완료! 교실 만들기를 눌러 주세요.'
  })
 }
 </script>
@@ -4432,7 +4412,7 @@ function classMenu(){
  const start='<p>'+(cloud.config?'온라인 교실 · ':'')+'선생님이 알려 준 코드와 자기 번호로 입장해요.</p>'+
  '<div class="joinLine"><input id="roomCode" maxlength="8" placeholder="교실 코드 8자리" aria-label="교실 코드"><select id="seat" aria-label="학생 번호">'+
  Array.from({length:15},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'번</option>').join('')+'</select></div>'+
- '<button class="primary full" id="join">모둠 입장</button>'+(invitedCode?'':'<div class="actions"><button id="newRoom">교실 만들기</button><button id="resume">교사 재입장</button></div>')
+ '<button class="primary full" id="join">모둠 입장</button>'+(invitedCode||!recall('teacherReady6')?'':'<div class="actions"><button id="newRoom">교실 만들기</button><button id="resume">교사 재입장</button></div>')
  const info=room?'<div class="roomHeading"><b>'+room.code+'</b><span>'+(teacher?'선생님':room.seat+'번 · '+teamFor(room.seat)+'모둠')+'</span></div>'+
  '<p id="summary">학생 '+peers.filter(p=>p.seat).length+'명 접속 중　개인 마을 '+slots.length+'/15개 제출</p>'+
  controls(teacher)+'<div class="actions"><button id="personal">내 마을</button>'+
@@ -4440,7 +4420,7 @@ function classMenu(){
  '</div><h3>우리 반 도시</h3>'+
  (teacher?'<button class="full" id="publish">학생 파일 모아 올리기</button>':'<button class="full" id="submit">내 개인 마을 제출</button>')+
  '<div class="actions"><button class="primary" id="city">개인 마을 탐험</button><button id="teams">세 모둠 탐험</button></div><button id="exitRoom" class="full">교실 나가기</button>':''
- const setup=room||lan||qrConfig?'':'<button id="firebaseSetup" class="full">'+(cloud.config?'Firebase 설정 확인':'선생님용 Firebase 연결')+'</button>'
+ const setup=room||lan||qrConfig?'':'<button id="firebaseSetup" class="full">'+(recall('teacherReady6')?'선생님 다시 등록':'선생님 등록')+'</button>'
  modal('우리 반 건축소','<section id="classPanel">'+(room?info:online?start:'<p>학생은 선생님의 QR로 입장해요. 선생님은 아래에서 온라인 교실을 준비하세요.</p>')+setup+
  '<p id="classError" role="status"></p><h3>이 기기에서 체험하기</h3><button id="practice" class="full">상호작용 연습 마당</button><button class="full" id="demo">예시 도시 체험 · 마을 15개</button><button class="full" id="merge">마을 파일 1~15개 열기</button>'+
  (city?'<button class="full" id="backHome">내 마을로 돌아가기</button>':'')+
