@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>꿈마을 건축소 6.1</title>
+<title>꿈마을 건축소 6.2</title>
 <style>
 :root{--ink:#203949;--green:#14755d;--paper:#fffef7;--rim:2px solid var(--ink);--tray:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -297,11 +297,22 @@ body:not(.walking) #useObject{display:none}
 #setup6 ol{padding-left:24px}
 #classError{white-space:normal;overflow-wrap:anywhere}
 #firebaseSetup{background:#c8f3d6}
+#zonePick{background:#f4f1e6;border-radius:16px;padding:10px 12px;margin:10px 0}
+#zonePick>b{display:block;font-size:14px;color:#175748;margin-bottom:4px}
+.zoneRow{display:flex;align-items:center;gap:6px;margin:6px 0}
+.zoneRow>span{width:46px;font-size:13px;font-weight:800}
+.zoneRow button{flex:1;min-width:0;min-height:42px;padding:0 4px;font-size:13px;box-shadow:none;border:2px solid #cbd6d2;background:white;white-space:nowrap}
+.zoneRow button.on{color:white;border-color:transparent}
+.zoneCard{border:3px solid;border-radius:16px;padding:10px 14px;margin:10px 0;background:#fffdf4}
+.zoneCard b{font-size:18px;color:inherit!important}
+.zoneCard ul{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.6;font-weight:600}
+#testArea{background:#eef3fb;border-radius:14px;padding:4px 12px;margin:8px 0}
+#testArea .joinLine{margin:6px 0}
 </style>
 </head>
 <body data-solo="yes">
 <canvas id="view" aria-label="3D 마을 작업 공간"></canvas>
-<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.1</em></b><small id="status">내 마을</small></div></header>
+<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.2</em></b><small id="status">내 마을</small></div></header>
 <div id="classDock"><button id="classBtn"><span id="classLabel">우리 반</span><span id="classState"></span></button><button id="travel">마을 지도</button></div>
 <button hidden id="useObject"></button>
 <button id="wave">손 흔들기</button>
@@ -3720,6 +3731,149 @@ var qrcode = function() {
 </script>
 <script>// Only the three public Web app fields are used. Classroom permissions live in RTDB rules.
 const cloud={config:null,client:null,session:null}
+// 6.2: each team builds a 96x96 zone. Zones are stored in 16x16 chunks so one tap only rewrites one chunk.
+const TEAM=96,CHUNK=16,TEAM_LIMIT=30000
+const TEST_CONFIG={test:true,databaseURL:'test://dream6',projectId:'test',apiKey:'test'}
+const zoneInfo={
+ home:{icon:'🏠',name:'주거 구역',short:'주거',color:'#ea7a2e',ideas:['문과 창문이 있는 집 3채 이상','이웃이 쉬는 정원이나 작은 놀이터','집과 집을 잇는 골목길과 가로등']},
+ shop:{icon:'🏪',name:'상업·공공 구역',short:'상업·공공',color:'#3870d8',ideas:['가게(자판기·매표소)와 버스 정류장','시계탑이나 큰 공공 건물','넓은 광장과 횡단보도']},
+ park:{icon:'🌳',name:'공원·놀이 구역',short:'공원·놀이',color:'#23955a',ideas:['나무 15그루 이상과 꽃밭','연못이나 분수대, 벤치','놀이기구가 있는 놀이 마당']}
+}
+const zoneKeys=Object.keys(zoneInfo)
+let roadCache=null
+function roadCells(){
+ if(roadCache)return roadCache
+ const cells={},h=TEAM/2
+ for(let i=0;i<6;i++){
+   for(const z of [h-1-i,-h+i]){cells[key(-1,-1,z)]=['도로',0];cells[key(0,-1,z)]=['중앙선',0];cells[key(1,-1,z)]=['도로',0]}
+   for(const x of [h-1-i,-h+i]){cells[key(x,-1,-1)]=['도로',0];cells[key(x,-1,0)]=['중앙선',1];cells[key(x,-1,1)]=['도로',0]}
+ }
+ return roadCache=cells
+}
+const isRoad=id=>!!roadCells()[id]
+function chunkOf(id){
+ const [x,,z]=coords(id)
+ return 'c'+Math.floor((x+TEAM/2)/CHUNK)+'_'+Math.floor((z+TEAM/2)/CHUNK)
+}
+const chunkMemo=new Map()
+function chunkCells(row){
+ if(!row||typeof row.map!=='string')return {}
+ let cells=chunkMemo.get(row.map)
+ if(!cells){
+   try{cells=decode({version:5,cells:JSON.parse(row.map)},TEAM)}catch{cells={}}
+   if(chunkMemo.size>600)chunkMemo.clear()
+   chunkMemo.set(row.map,cells)
+ }
+ return cells
+}
+function rawTeam(s,n,skip){
+ const out={}
+ for(const [c,row] of Object.entries(s.blocks?.['t'+n]||{}))if(c!==skip)Object.assign(out,chunkCells(row))
+ return out
+}
+function teamCells(s,n){return {...rawTeam(s,n),...roadCells()}}
+function teamRev(s,n){
+ let rev=0
+ for(const row of Object.values(s.blocks?.['t'+n]||{}))rev+=Number(row?.rev)||0
+ return rev
+}
+function applyCells(base,patch){
+ const copy={...base}
+ for(const [id,before,after] of patch){
+   if(same(copy[id],after))continue
+   if(!same(copy[id],before))throw Error('같은 칸을 친구가 먼저 바꿨어요.')
+   if(after===null)delete copy[id]
+   else copy[id]=after
+ }
+ return copy
+}
+// ---- 테스트 교실: Firebase 대신 이 브라우저의 저장 공간과 탭 사이 알림을 쓰는 가짜 데이터베이스 ----
+const testBox={key:'dream6test',chan:null,uid:null,subs:new Set(),leaving:new Map()}
+const testCopy=v=>v==null?null:JSON.parse(JSON.stringify(v))
+function testTree(){try{return JSON.parse(localStorage.getItem(testBox.key))||{}}catch{return {}}}
+function testSave(tree){
+ try{localStorage.setItem(testBox.key,JSON.stringify(tree))}
+ catch{throw Error('테스트 저장 공간이 가득 찼어요. 테스트 기록을 지워 주세요.')}
+}
+function testClean(v){
+ if(v===null||typeof v!=='object')return v??null
+ const out={}
+ for(const [k,x] of Object.entries(v)){const c=testClean(x);if(c!==null)out[k]=c}
+ return Object.keys(out).length?out:null
+}
+function testRead(tree,path){
+ let v=tree
+ for(const k of path.split('/').filter(Boolean)){if(v==null||typeof v!=='object')return null;v=v[k]}
+ return testClean(v)
+}
+function testWrite(tree,path,value){
+ const ks=path.split('/').filter(Boolean)
+ let o=tree
+ for(const k of ks.slice(0,-1)){if(o[k]==null||typeof o[k]!=='object')o[k]={};o=o[k]}
+ if(value==null)delete o[ks.at(-1)]
+ else o[ks.at(-1)]=value
+}
+function testStamp(v){
+ if(v&&typeof v==='object'){
+   if(v['.sv']==='timestamp')return Date.now()
+   const o={};for(const k in v)o[k]=testStamp(v[k]);return o
+ }
+ return v
+}
+function testNotify(){for(const sub of testBox.subs)sub()}
+function testClient(){
+ if(!testBox.uid){
+   try{testBox.uid=sessionStorage.getItem('dream6testUid')}catch{}
+   if(!testBox.uid){testBox.uid='test'+randomToken().slice(0,16);try{sessionStorage.setItem('dream6testUid',testBox.uid)}catch{}}
+ }
+ if(!testBox.chan){
+   testBox.chan=new BroadcastChannel('dream6test')
+   testBox.chan.onmessage=testNotify
+   addEventListener('pagehide',()=>{
+     if(!testBox.leaving.size)return
+     const t=testTree()
+     for(const path of testBox.leaving.values())testWrite(t,path,null)
+     try{testSave(t);testBox.chan.postMessage(1)}catch{}
+   })
+ }
+ const changed=()=>{testBox.chan.postMessage(1);setTimeout(testNotify)}
+ const snap=v=>({val:()=>testCopy(v)})
+ const db={
+   ref:(store,path)=>({path}),
+   serverTimestamp:()=>({'.sv':'timestamp'}),
+   async get(r){return snap(testRead(testTree(),r.path))},
+   set(r,v){return navigator.locks.request('dream6test',()=>{const t=testTree();testWrite(t,r.path,testCopy(testStamp(v)));testSave(t);changed()})},
+   update(r,values){return navigator.locks.request('dream6test',()=>{
+     const t=testTree()
+     for(const [k,v] of Object.entries(values))testWrite(t,r.path+'/'+k,testCopy(testStamp(v)))
+     testSave(t);changed()
+   })},
+   async remove(r){return db.set(r,null)},
+   runTransaction(r,fn){
+     // 탭 사이에서도 한 번에 하나씩만 고치도록 잠가요(실제 Firebase 트랜잭션과 같은 효과).
+     return navigator.locks.request('dream6test',async()=>{
+       const t=testTree(),current=testRead(t,r.path)
+       const next=fn(testCopy(current))
+       if(next===undefined)return {committed:false,snapshot:snap(current)}
+       testWrite(t,r.path,testCopy(testStamp(next)));testSave(t);changed()
+       return {committed:true,snapshot:snap(testRead(t,r.path))}
+     })
+   },
+   onValue(r,cb){
+     if(r.path==='.info/connected'){setTimeout(()=>cb(snap(true)));return ()=>{}}
+     if(r.path==='.info/serverTimeOffset'){setTimeout(()=>cb(snap(0)));return ()=>{}}
+     let last
+     const sub=()=>{
+       const v=testRead(testTree(),r.path),text=JSON.stringify(v)
+       if(text!==last){last=text;cb(snap(v))}
+     }
+     testBox.subs.add(sub);setTimeout(sub)
+     return ()=>testBox.subs.delete(sub)
+   },
+   onDisconnect(r){return {remove:async()=>{testBox.leaving.set(r.path,r.path)}}}
+ }
+ return {db,store:null,uid:testBox.uid}
+}
 function readWebConfig(text){
  const values={}
  for(const key of ['apiKey','projectId','databaseURL']){
@@ -3732,7 +3886,8 @@ function readWebConfig(text){
  return values
 }
 async function connectProject(config){
- if(cloud.client&&cloud.config?.databaseURL===config.databaseURL)return cloud.client
+ if(cloud.client&&cloud.clientURL===config.databaseURL)return cloud.client
+ if(config.test){cloud.client=testClient();cloud.clientURL=config.databaseURL;cloud.config=config;return cloud.client}
  const base='https://www.gstatic.com/firebasejs/12.11.0/'
  const [app,auth,db]=await Promise.all(['app','auth','database'].map(id=>import(base+'firebase-'+id+'.js')))
  const name='school-'+config.projectId+'-'+config.apiKey.slice(-8)
@@ -3741,6 +3896,7 @@ async function connectProject(config){
  await account.authStateReady()
  const user=account.currentUser||(await auth.signInAnonymously(account)).user
  cloud.client={db,store:db.getDatabase(instance,config.databaseURL),uid:user.uid}
+ cloud.clientURL=config.databaseURL
  cloud.config=config
  remember('dream6Config',JSON.stringify(config))
  return cloud.client
@@ -3793,6 +3949,7 @@ function bindCloud(client,code,seat,settings){
    s.connected=!!online
    if(online){s.last=null;db.onDisconnect(own).remove().catch(()=>{})}
  })
+ s.blocks={}
  listen(ref('settings'),v=>{if(v){s.settings=v;if(joined&&room?.code===code)applyLesson(v)}})
  listen(ref('people'),v=>{
    s.people=v||{}
@@ -3800,9 +3957,10 @@ function bindCloud(client,code,seat,settings){
      fastAt=performance.now();refreshPeers(cloudPeople(s),true)
    }
  })
- listen(ref('teams'),v=>{
-   s.teams=v||{}
-   if(joined&&team&&!syncing&&!pending.length&&!changing&&s.teams['t'+team]?.rev!==revision)queueMicrotask(syncRoom)
+  listen(ref('blocks'),v=>{
+   s.blocks=v||{};s.blocksReady=true
+   if(joined&&team&&place==='team'&&!syncing&&!pending.length&&!changing&&teamRev(s,team)!==revision)queueMicrotask(syncRoom)
+   if(place==='teams'&&city&&!city.local)liveCity()
  })
  listen(ref('plots'),v=>s.plots=v||{})
  return s
@@ -3836,6 +3994,26 @@ function schoolMap(row){
  if(Object.keys(cells).length>18000)throw Error('모둠 작품이 너무 커요.')
  return cells
 }
+async function loadBlocks(s){
+ if(s.blocksReady)return
+ const v=(await s.db.get(s.ref('blocks'))).val()
+ if(!s.blocksReady){s.blocks=v||{};s.blocksReady=true}
+}
+// 6.0~6.1 모둠 작품(64×64)을 처음 한 번 96×96 구역 가운데로 옮겨 와요. 선생님 기기에서만 실행해요.
+async function migrateTeams(s){
+ await loadBlocks(s)
+ for(const n of [1,2,3]){
+   if(Object.keys(s.blocks['t'+n]||{}).length)continue
+   const old=(await s.db.get(s.ref('teams/t'+n))).val()
+   if(!old?.map)continue
+   const cells=decode({version:5,cells:JSON.parse(old.map)},64)
+   const parts={}
+   for(const [id,v] of Object.entries(cells)){(parts[chunkOf(id)]??={})[id]=v}
+   const rows={}
+   for(const [c,part] of Object.entries(parts))rows[c]={rev:1,map:JSON.stringify(part)}
+   if(Object.keys(rows).length)await s.db.update(s.ref('blocks/t'+n),rows)
+ }
+}
 async function cloudRequest(data){
  try{return await handleCloud(data)}catch(e){throw dbProblem(e)}
 }
@@ -3865,7 +4043,8 @@ async function handleCloud(d){
      await db.set(ref('seats/s'+seat),uid)
      await db.set(ref('users/'+uid),'s'+seat)
    }
-   bindCloud(client,code,seat,settings)
+   const live=bindCloud(client,code,seat,settings)
+   if(!seat)migrateTeams(live).catch(()=>{})
    return {code,seat,settings}
  }
  const s=cloud.session
@@ -3882,37 +4061,59 @@ async function handleCloud(d){
    if(seat)throw Error('선생님만 변경할 수 있어요.')
    const target=ref('settings')
    const modeChange=d.modeChange
+   const field=d.change||(modeChange?'mode':'groups')
+   if(!['mode','groups','zones'].includes(field))throw Error('교실 명령을 확인하세요.')
    const result=await db.runTransaction(target,current=>{
      if(!current)return
-     return modeChange?{...current,mode:d.settings.mode}:{...current,groups:d.settings.groups}
+     return {...current,[field]:d.settings[field]}
    },{applyLocally:false})
    if(!result.committed)throw Error('교실 상태가 바뀌었어요. 다시 확인해 주세요.')
    return {settings:result.snapshot.val()}
  }
  if(action==='edit'){
-   let reason=''
-   const target=ref('teams/t'+team)
-   if(!s.teams['t'+team])await db.get(target)
-   const result=await db.runTransaction(target,row=>{
-     try{
-       const before=schoolMap(row)
-       const next=applyPatch(before,d.patch)
-       if(Object.keys(next).length>18000)throw Error('18,000개까지 놓을 수 있어요.')
-       return {rev:(row?.rev||0)+1,map:JSON.stringify(next)}
-     }catch(e){reason=e.message;return}
-   },{applyLocally:false})
-   if(!result.committed)throw Object.assign(Error(reason||'친구가 먼저 편집했어요.'),{status:409})
-   const row=result.snapshot.val()
+   if(!/^[1-3]$/.test(String(team)))throw Error('모둠을 확인하세요.')
+   if(d.patch.some(([id])=>isRoad(id)))throw Object.assign(Error('연결 도로는 바꿀 수 없어요.'),{status:409})
+   await loadBlocks(s)
+   const byChunk={}
+   for(const p of d.patch)(byChunk[chunkOf(p[0])]??=[]).push(p)
+   const done=[]
+   async function commit(c,sub){
+     let reason=''
+     const result=await db.runTransaction(ref('blocks/t'+team+'/'+c),row=>{
+       try{
+         const next=applyCells(chunkCells(row),sub)
+         const others=rawTeam(s,team,c)
+         if(Object.keys(others).length+Object.keys(next).length>TEAM_LIMIT)throw Error('한 구역에 30,000개까지 놓을 수 있어요.')
+         try{indexMap({...others,...next,...roadCells()},TEAM/2)}catch{throw Error('친구의 건축물과 겹쳐요. 다시 골라 주세요.')}
+         return {rev:(Number(row?.rev)||0)+1,map:JSON.stringify(next)}
+       }catch(e){reason=e.message;return}
+     },{applyLocally:false})
+     if(!result.committed)return reason||'친구가 먼저 편집했어요.'
+     s.blocks={...s.blocks,['t'+team]:{...(s.blocks['t'+team]||{}),[c]:result.snapshot.val()}}
+     return ''
+   }
+   for(const [c,sub] of Object.entries(byChunk)){
+     const problem=await commit(c,sub)
+     if(problem){
+       for(const [pc,psub] of done.reverse())await commit(pc,psub.map(([id,b,a])=>[id,a,b])).catch(()=>{})
+       throw Object.assign(Error(problem),{status:409})
+     }
+     done.push([c,sub])
+   }
    const removed={}
    for(const [id,old] of d.patch)if(old)removed[id]=null
    if(Object.keys(removed).length)db.update(ref('fx/t'+team),removed).catch(()=>{})
-   return {rev:row.rev,cells:schoolMap(row)}
+   return {rev:teamRev(s,team),cells:teamCells(s,team)}
  }
  if(action==='submit'){
    const update={}
    for(const p of d.plots)update['s'+p.n]=JSON.stringify({size:p.size,cells:p.cells,stamp:Date.now()})
    await db.update(ref('plots'),update)
    return {}
+ }
+ if(action==='city'&&d.teams){
+   await loadBlocks(s)
+   return {plots:[1,2,3].map(n=>({n,size:TEAM,cells:teamCells(s,n)})),signature:'t1-t2-t3'}
  }
  if(action==='city'){
    const all=await get(d.teams?'teams':'plots')||{}
@@ -3937,10 +4138,9 @@ async function handleCloud(d){
      for(const item of d.effects)values[item[0]]=item[3]?JSON.stringify(item):null
      await db.update(ref('fx/'+scope),values)
    }
-   let row=team?s.teams['t'+team]:null
-   if(team&&d.rev===-1)row=await get('teams/t'+team)
-   const rev=row?.rev||0
-   return {settings:s.settings,rev,people:cloudPeople(s),slots:Object.keys(s.plots),effects:scope?s.fx:undefined,cells:team&&d.rev!==rev?schoolMap(row):null}
+   if(team)await loadBlocks(s)
+   const rev=team?teamRev(s,team):0
+   return {settings:s.settings,rev,people:cloudPeople(s),slots:Object.keys(s.plots),effects:scope?s.fx:undefined,cells:team&&d.rev!==rev?teamCells(s,team):null}
  }
  throw Error('교실 명령을 확인하세요.')
 }
@@ -3950,7 +4150,16 @@ const lan=document.body.dataset.lan==='yes'
 const staticEdition=document.body.dataset.solo==='yes'||location.protocol==='file:'
 const seatNumbers=Array.from({length:15},(_,i)=>i+1)
 function defaultLesson(){
- return {mode:'build',groups:Object.fromEntries(seatNumbers.map(n=>['s'+n,'t'+Math.ceil(n/5)]))}
+ return {mode:'build',groups:Object.fromEntries(seatNumbers.map(n=>['s'+n,'t'+Math.ceil(n/5)])),zones:{t1:'home',t2:'shop',t3:'park'}}
+}
+function zoneOf(n){
+ const z=lesson.zones?.['t'+n]
+ return zoneInfo[zoneKeys.includes(z)?z:zoneKeys[(n-1)%3]]
+}
+function zoneLabel(n){const z=zoneOf(n);return n+'모둠 · '+z.icon+' '+z.name}
+function zoneCard(n){
+ const z=zoneOf(n)
+ return '<div class="zoneCard" style="border-color:'+z.color+';color:'+z.color+'"><b>'+n+'모둠 · '+z.icon+' '+z.name+'</b><ul style="color:#203949">'+z.ideas.map(i=>'<li>'+i+'</li>').join('')+'<li>네 변 가운데의 연결 도로를 마을 안으로 이어 주세요.</li></ul></div>'
 }
 let lesson=defaultLesson(),addresses=[],invitedCode='',qrConfig=false,reassigning=false
 function teamFor(n){return Number(lesson.groups['s'+n]?.slice(1))||Math.ceil(n/5)}
@@ -3958,7 +4167,12 @@ function frozen(){return !!(room&&team&&lesson.mode==='tour')}
 function applyLesson(next){
  if(!next?.groups)return
  const previous=lesson.mode
+ const zonesBefore=JSON.stringify(lesson.zones||null)
  lesson=next
+ if(JSON.stringify(next.zones||null)!==zonesBefore&&(place==='team'||place==='teams')){
+   makeTerrain();classStatus();draw()
+   if(room?.seat&&place==='team')note('우리 모둠은 '+zoneOf(team).icon+' '+zoneOf(team).name+'이에요.')
+ }
  if(!room)return
  const locked=frozen()
  document.body.classList.toggle('readonly',readOnly())
@@ -3993,11 +4207,16 @@ function paintLesson(){
      const p=peers.find(p=>p.seat===n)
      const submitted=slots.some(s=>(s.id||s)==='s'+n)
      el.classList.toggle('present',!!p)
-     el.textContent=n+'번'+(submitted?' ✓':'')
-     el.title=(p?p.walking?'탐험 중':'접속 중':'미접속')+(submitted?' · 제출함':'')
+     el.textContent=n+'번'
+     el.title=p?p.walking?'탐험 중':'접속 중':'미접속'
      const i=teamFor(n),squad=$('squad'+i),before=squad.children[positions[i]++]
      if(before!==el)squad.insertBefore(el,before||null)
    }
+ }
+ for(const b of document.querySelectorAll('#zonePick [data-zone]')){
+   const mine=zoneOf(Number(b.dataset.for))===zoneInfo[b.dataset.zone]
+   b.classList.toggle('on',mine)
+   b.style.background=mine?zoneInfo[b.dataset.zone].color:''
  }
 }
 function controls(teacher){
@@ -4005,7 +4224,8 @@ function controls(teacher){
  const options=seatNumbers.map(n=>'<option value="'+n+'">'+n+'번</option>').join('')
  return '<div class="lessonBar"><strong id="lessonState"></strong><button id="invite">입장 QR</button></div>'+
  '<section id="roster">'+[1,2,3].map(i=>'<div><b>'+i+'모둠</b><div id="squad'+i+'" class="squad">'+seatNumbers.filter(n=>teamFor(n)===i).map(n=>'<span id="pupil'+n+'"></span>').join('')+'</div></div>').join('')+
- '<small>초록색은 접속 중 · ✓는 제출 완료</small></section>'+
+ '<small>초록색은 접속 중인 번호예요.</small></section>'+
+ '<section id="zonePick"><b>모둠별 구역 배정</b>'+[1,2,3].map(i=>'<div class="zoneRow"><span>'+i+'모둠</span>'+zoneKeys.map(z=>'<button data-zone="'+z+'" data-for="'+i+'">'+zoneInfo[z].icon+' '+zoneInfo[z].short+'</button>').join('')+'</div>').join('')+'<small>모둠끼리 의논한 구역을 눌러 주세요. 다른 모둠이 고른 구역을 누르면 두 모둠이 서로 바뀌어요.</small></section>'+
  '<button class="primary full" id="timeSwitch"></button>'+
  '<details><summary>두 학생의 모둠 바꾸기</summary><div class="joinLine"><select aria-label="첫 번째 학생" id="swapA">'+options+'</select><select aria-label="두 번째 학생" id="swapB">'+options+'</select></div><button id="swap" class="full">두 번호 맞바꾸기</button><small>모둠 작품은 그 자리에 남아요.</small></details>'
 }
@@ -4017,10 +4237,20 @@ function bindLesson(on){
  $('swapB').value='6'
  $('invite').onclick=showInvite
  async function control(next){
-   const result=await classCall('control',{settings:next,modeChange:next.mode!==lesson.mode})
+   const change=next.mode!==lesson.mode?'mode':JSON.stringify(next.zones)!==JSON.stringify(lesson.zones)?'zones':'groups'
+   const result=await classCall('control',{settings:next,modeChange:change==='mode',change})
    applyLesson(result.settings)
    $('classError').textContent='반 전체에 반영했어요.'
  }
+ for(const b of document.querySelectorAll('#zonePick [data-zone]'))b.onclick=()=>runTask(()=>{
+   const n=Number(b.dataset.for),want=b.dataset.zone
+   const zones={}
+   for(const i of [1,2,3])zones['t'+i]=zoneKeys.find(k=>zoneInfo[k]===zoneOf(i))
+   const other=Object.keys(zones).find(t=>zones[t]===want)
+   if(other==='t'+n)return
+   zones[other]=zones['t'+n];zones['t'+n]=want
+   return control({...lesson,zones})
+ })
  on('timeSwitch',()=>control({...lesson,mode:lesson.mode==='build'?'tour':'build'}))
  on('swap',()=>{
    const a='s'+$('swapA').value,b='s'+$('swapB').value
@@ -4058,9 +4288,10 @@ async function copyField(id,button){
  try{await navigator.clipboard.writeText(el.value);$(button).textContent='복사했어요'}
  catch{el.hidden=false;el.select();$(button).textContent=document.execCommand('copy')?'복사했어요':'선택한 내용을 복사하세요'}
 }
+let liveConfig=null
 function startOnline(){
  const p=new URLSearchParams(location.hash.slice(1))
- cloud.config={"apiKey":"AIzaSyCNDsRvrowljHQ_4Gcb3MukdXijL3kWESM","projectId":"dreamtown-art-6-wooni","databaseURL":"https://dreamtown-art-6-wooni-default-rtdb.asia-southeast1.firebasedatabase.app"}
+ cloud.config=liveConfig={"apiKey":"AIzaSyCNDsRvrowljHQ_4Gcb3MukdXijL3kWESM","projectId":"dreamtown-art-6-wooni","databaseURL":"https://dreamtown-art-6-wooni-default-rtdb.asia-southeast1.firebasedatabase.app"}
  if(/^[A-F0-9]{8}$/.test(p.get('room')||'')){
   invitedCode=p.get('room');qrConfig=true;setTimeout(classMenu,0)
  }
@@ -4133,6 +4364,7 @@ function sendEdit(next,history=true){
  const patch=diff(world,next)
  if(!patch.length)return
  if(patch.length>5000)return note('한 번에 5,000칸까지 변경할 수 있어요.')
+ if(patch.some(([id])=>isRoad(id))){rebuild();return note('연결 도로는 지울 수 없어요. 옆에 이어서 만들어 주세요.')}
  try{indexMap(next)}catch{return note('친구의 건축물과 겹쳐요. 다시 골라 주세요.')}
  if(history){
    past.push(patch)
@@ -4157,11 +4389,11 @@ function classStatus(){
  if(!$('classBtn'))return
  paintLesson()
  const summary=$('summary')
- if(summary)summary.textContent='학생 '+peers.filter(p=>p.seat).length+'명 접속 중　개인 마을 '+slots.length+'/15개 제출'
+ if(summary)summary.textContent='학생 '+peers.filter(p=>p.seat).length+'명 접속 중'
  const count=peers.filter(p=>p.place==='team'&&p.team===team&&p.seat).length
- $('classLabel').textContent=room?room.code+' · '+(room.seat?room.seat+'번':'선생님'):'우리 반'
- $('classState').textContent=roomMessage||(place==='team'?(pending.length?'저장 중':'동기화됨')+' · '+count+'/5명':city?'도시 탐험':room?'우리 반':'')
- if(place!=='personal')$('status').textContent=city?.practice?'상호작용 연습 마당':city?'도시 탐험 · '+city.plots.length+'곳':team+'모둠 · 64 × 64'
+ $('classLabel').textContent=room?(cloud.config?.test?'테스트 ':'')+room.code+' · '+(room.seat?room.seat+'번':'선생님'):'우리 반'
+ $('classState').textContent=roomMessage||(place==='team'?(pending.length?'저장 중':'동기화됨')+' · '+count+'/5명':city?(place==='teams'&&!city.local?'실시간 도시':'도시 탐험'):room?'우리 반':'')
+ if(place!=='personal')$('status').textContent=city?.practice?'상호작용 연습 마당':city?(place==='teams'&&!city.local?'우리 도시 · 3구역 실시간':'도시 탐험 · '+city.plots.length+'곳'):zoneLabel(team)+' · '+TEAM+' × '+TEAM
 }
 let motionBusy=false,fastAt=-Infinity,motionRetry=0
 function canShareMotion(){
@@ -4298,7 +4530,7 @@ function switchPlace(next,map,layout=null,number=0){
  team=number
  city=layout
  revision=-1
- boundsFor(layout?.width||(team?64:32),layout?.depth)
+ boundsFor(layout?.width||(team?TEAM:32),layout?.depth)
  past=place==='personal'?personalPast:[]
  future=place==='personal'?personalFuture:[]
  world=place==='personal'?personal:map
@@ -4314,10 +4546,26 @@ function switchPlace(next,map,layout=null,number=0){
  refreshPeers()
  classStatus()
  $('modal').close()
- if(city){
+ if(city&&!(place==='teams'&&!city.local&&room&&!room.seat)){
    $('walk').onclick()
    travel(Math.max(0,city.plots.findIndex(p=>!city.local&&p.n===(place==='teams'?teamFor(room?.seat):room?.seat))))
- }
+ }else if(city)note('학생들이 짓는 모습이 바로바로 보여요. 탐험하기로 걸어 볼 수도 있어요.')
+}
+// 세 구역을 합친 도시를 Firebase 변경에 맞춰 다시 그려요. 걷는 중에는 조금 더 천천히 갱신해요.
+let liveTimer=0
+function liveCity(){
+ if(liveTimer)return
+ liveTimer=setTimeout(()=>{
+   liveTimer=0
+   const s=cloud.session
+   if(!s||place!=='teams'||!city||city.local||changing)return
+   const layout=assemble([1,2,3].map(n=>({n,size:TEAM,cells:teamCells(s,n)})))
+   layout.signature=city.signature
+   if(!diff(world,layout.cells).length)return
+   city=layout
+   world=layout.cells
+   rebuild()
+ },walking?2500:800)
 }
 async function switchTo(next,num=0){
  assertIdle()
@@ -4350,7 +4598,7 @@ async function enter(auth){
  peers=[];slots=[];roomMessage=''
  if(auth.seat){
    await switchTo('team',teamFor(auth.seat))
-   if(lesson.mode==='tour')note('지금은 탐험 시간이에요.')
+   note(lesson.mode==='tour'?'지금은 탐험 시간이에요.':'우리 모둠은 '+zoneOf(team).icon+' '+zoneOf(team).name+'이에요.')
  }
  else{
    const state=await classCall('sync',syncPayload())
@@ -4427,16 +4675,18 @@ function classMenu(){
  '<div class="joinLine"><input id="roomCode" maxlength="8" placeholder="교실 코드 8자리" aria-label="교실 코드"><select id="seat" aria-label="학생 번호">'+
  Array.from({length:15},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'번</option>').join('')+'</select></div>'+
  '<button class="primary full" id="join">모둠 입장</button>'
- const info=room?'<div class="roomHeading"><b>'+room.code+'</b><span>'+(teacher?'선생님':room.seat+'번 · '+teamFor(room.seat)+'모둠')+'</span></div>'+
- '<p id="summary">학생 '+peers.filter(p=>p.seat).length+'명 접속 중　개인 마을 '+slots.length+'/15개 제출</p>'+
- controls(teacher)+'<div class="actions"><button id="personal">내 마을</button>'+
- (teacher?[1,2,3].map(i=>'<button data-team="'+i+'">'+i+'모둠 보기</button>').join(''):'<button id="group">모둠 건축</button>')+
- '</div><h3>우리 반 도시</h3>'+
- (teacher?'<button class="full" id="publish">학생 파일 모아 올리기</button>':'<button class="full" id="submit">내 개인 마을 제출</button>')+
- '<div class="actions"><button class="primary" id="city">개인 마을 탐험</button><button id="teams">세 모둠 탐험</button></div><button id="exitRoom" class="full">교실 나가기</button>':''
+ const info=room?'<div class="roomHeading"><b>'+(cloud.config?.test?'테스트 ':'')+room.code+'</b><span>'+(teacher?'선생님':room.seat+'번 · '+teamFor(room.seat)+'모둠')+'</span></div>'+
+ '<p id="summary">학생 '+peers.filter(p=>p.seat).length+'명 접속 중</p>'+
+ (teacher?'':zoneCard(teamFor(room.seat)))+
+ controls(teacher)+
+ (teacher?'<h3>모둠 구역 보기</h3><div class="actions">'+[1,2,3].map(i=>'<button data-team="'+i+'">'+zoneOf(i).icon+' '+i+'모둠 보기</button>').join('')+'</div><button class="primary full" id="teams">우리 도시 실시간 보기</button>':
+ '<div class="actions"><button class="primary" id="group">모둠 건축</button><button id="teams">우리 도시 탐험</button></div>')+
+ '<button id="exitRoom" class="full">교실 나가기</button>':''
  const setup=room||lan||qrConfig?'':registered?'<details><summary>교사용 기기 관리</summary><small>공용 기기라면 사용 후 등록을 해제하세요. 다른 기기와 교실은 유지됩니다.</small><button id="firebaseSetup" class="full">선생님 다시 등록</button><button id="unregister" class="full">이 기기 등록 해제</button></details>':'<button id="firebaseSetup" class="full">'+(recall('teacherReady6')?'선생님 다시 등록':'선생님 등록')+'</button>'
  modal('우리 반 건축소','<section id="classPanel">'+(room?info:online?start:'<p>학생은 선생님의 QR로 입장해요. 선생님은 아래에서 온라인 교실을 준비하세요.</p>')+setup+
- '<p id="classError" role="status"></p><h3>이 기기에서 체험하기</h3><button id="practice" class="full">상호작용 연습 마당</button><button class="full" id="demo">예시 도시 체험 · 마을 15개</button><button class="full" id="merge">마을 파일 1~15개 열기</button>'+
+ '<p id="classError" role="status"></p><h3>이 기기에서 체험하기</h3>'+
+ (room?'':'<details id="testArea"><summary>🧪 테스트 교실 · Firebase 없이 연습</summary><small>이 브라우저의 탭 여러 개로 선생님과 학생을 흉내 내요. 한 탭에서 선생님으로 열고, 새 탭에서 같은 주소를 열어 학생 번호로 들어가세요. 기록은 이 기기에만 남아요.</small><button class="full" id="testTeacher">선생님으로 테스트 교실 열기</button><div class="joinLine"><select id="testSeat" aria-label="테스트 학생 번호">'+seatNumbers.map(n=>'<option value="'+n+'">'+n+'번 ('+Math.ceil(n/5)+'모둠)</option>').join('')+'</select><button id="testStudent">학생으로 입장</button></div><button class="full" id="testReset">테스트 기록 지우기</button></details>')+
+ '<button id="practice" class="full">상호작용 연습 마당</button><button class="full" id="demo">예시 도시 체험 · 마을 15개</button><button class="full" id="merge">마을 파일 1~15개 열기</button>'+
  (city?'<button class="full" id="backHome">내 마을로 돌아가기</button>':'')+
  '<h3>내 캐릭터 옷 색</h3><div id="shirts"></div></section>')
  for(const [i,color] of styles.entries()){
@@ -4497,6 +4747,24 @@ function classMenu(){
      await enter({code:code(),token,seat:0})
    })
  }
+ async function testEnter(fn){
+   cloud.config=TEST_CONFIG
+   try{await fn()}catch(e){cloudStop();room=null;joined=false;cloud.config=liveConfig;throw e}
+ }
+ on('testTeacher',()=>testEnter(async()=>{
+   const data=await request({action:'create'})
+   remember('dream6testRoom',data.code)
+   await enter({...data,seat:0})
+ }))
+ on('testStudent',()=>testEnter(async()=>{
+   const code=recall('dream6testRoom')
+   if(!code)throw Error('먼저 다른 탭에서 ‘선생님으로 테스트 교실 열기’를 눌러 주세요.')
+   await enter(credentials(code,Number($('testSeat').value)))
+ }))
+ on('testReset',async()=>{
+   try{localStorage.removeItem('dream6test');localStorage.removeItem('dream6testRoom')}catch{}
+   $('classError').textContent='테스트 기록을 지웠어요.'
+ })
  on('practice',tryObjects)
  on('demo',demoCity)
  on('merge',()=>openFiles(false))
@@ -4520,6 +4788,7 @@ function classMenu(){
    assertIdle()
    if(joined)try{await classCall('leave')}catch(e){if(cloud.config&&e.status!==403)throw e}
    cloudStop();lesson=defaultLesson();room=null;joined=false;roomMessage='';peers=[];slots=[]
+   if(cloud.config?.test)cloud.config=liveConfig
    switchPlace('personal')
  })
 }
@@ -4527,16 +4796,19 @@ function classMenu(){
 <script>const peerGroup=new T.Group(),signs=new T.Group()
 function tag(text,fill='#174a56'){
  const c=document.createElement('canvas')
- c.width=256;c.height=88
- const g=c.getContext('2d')
+ let g=c.getContext('2d')
+ g.font='bold 48px sans-serif'
+ c.width=Math.max(256,Math.ceil(g.measureText(text).width+64));c.height=88
+ g=c.getContext('2d')
  g.fillStyle=fill
- g.beginPath();g.roundRect(1,1,254,86,26);g.fill()
+ g.beginPath();g.roundRect(1,1,c.width-2,86,26);g.fill()
  g.font='bold 48px sans-serif';g.fillStyle='white';g.textAlign='center';g.textBaseline='middle'
- g.fillText(text,128,46)
+ g.fillText(text,c.width/2,46)
  const tex=new T.CanvasTexture(c)
  tex.colorSpace=T.SRGBColorSpace
  const obj=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}))
- obj.scale.set(1.7,.59,1)
+ obj.userData.wide=c.width/256
+ obj.scale.set(1.7*obj.userData.wide,.59,1)
  return obj
 }
 function avatar(skin,seat){
@@ -4683,7 +4955,7 @@ function animateFriends(time,dt){
 }
 function cameraLabel(){$('viewpoint').textContent=thirdPerson?'내 눈으로 보기':'캐릭터 보기'}
 function road(i){const p=city.plots[i];return [p.x+(!city.local&&room?.seat?((room.seat-1)%5-2)*1.25:0),p.z+city.pitch/2-1]}
-function district(p){return p.n+(place==='teams'?'모둠':'번 마을')}
+function district(p){return place==='teams'?zoneLabel(p.n):p.n+'번 마을'}
 function travel(i){
  $('modal').close()
  if(!walking)$('walk').onclick()
@@ -4697,7 +4969,7 @@ function openMap(){
  $('districts').style.gridTemplateColumns='repeat('+Math.min(5,city.plots.length)+',1fr)'
  city.plots.forEach((p,i)=>{
    const b=document.createElement('button')
-   b.textContent=p.n+(place==='teams'?'모둠':'번')
+   b.textContent=place==='teams'?zoneOf(p.n).icon+' '+p.n+'모둠':p.n+'번'
    b.onclick=()=>travel(i)
    $('districts').append(b)
  })
@@ -4712,13 +4984,15 @@ function makeTerrain(){
    terrain.add(-.5,-.8,-.5,w,1.55,d,'#bd9e71')
    terrain.add(-.5,-.055,-.5,w,.1,d,'#89969e')
    const size=city.pitch-4
+   const big=Math.max(1,size/20)
    for(const p of city.plots){
      const x=p.x-.5,z=p.z-.5
-     terrain.add(x,-.028,z,size+1,.05,size+1,'#fff1cb')
+     const rim=place==='teams'&&!city.local?zoneOf(p.n).color:'#fff1cb'
+     terrain.add(x,-.028,z,size+1.4,.05,size+1.4,rim)
      terrain.add(x,-.02,z,size,.04,size,'#90cc59')
-     const sign=tag(district(p))
-     sign.position.set(p.x-3.9,2,z+size/2+.45)
-     sign.scale.set(3,1.03,1)
+     const sign=tag(district(p),place==='teams'&&!city.local?zoneOf(p.n).color:undefined)
+     sign.scale.set(3*sign.userData.wide*big,1.03*big,1)
+     sign.position.set(size>40?p.x-size/2+sign.scale.x/2+2:p.x-3.9*big,1+big,z+size/2+.45)
      if(!city.practice)signs.add(sign)
      else removeAvatar(sign)
      if(!city.practice)terrain.add(sign.position.x,.8,sign.position.z,.14,1.65,.14,'#a96a45')
@@ -4734,6 +5008,22 @@ function makeTerrain(){
      terrain.add(x,.001,z,.987,.006,.987,grass[(x*x+z*z+x-z+800)%4],id)
      if(x===minX||x===maxX||z===minZ||z===maxZ)terrain.add(x,-1.29,z,1,.58,1,tile('흙'))
    }
+   if(place==='team'&&team){
+     const z=zoneOf(team),w2=maxX-minX+1
+     terrain.add(-.5,.05,minZ-1.1,w2+2.6,.3,1.2,z.color)
+     terrain.add(-.5,.05,maxZ+1.1,w2+2.6,.3,1.2,z.color)
+     terrain.add(minX-1.1,.05,-.5,1.2,.3,w2+2.6,z.color)
+     terrain.add(maxX+1.1,.05,-.5,1.2,.3,w2+2.6,z.color)
+     const sign=tag(zoneLabel(team),z.color)
+     sign.position.set(-.5,6,maxZ+4)
+     sign.scale.set(9*sign.userData.wide,3.1,1)
+     signs.add(sign)
+     for(const [n,x] of [[team-1,minX-3],[team+1,maxX+3]]){
+       if(n<1||n>3)continue
+       const hint=tag(zoneOf(n).icon+' '+n+'모둠으로 가는 길',zoneOf(n).color)
+       hint.position.set(x+(x>0?3:-3),4.5,-.5);hint.scale.set(6*hint.userData.wide,2.1,1);signs.add(hint)
+     }
+   }
  }
  terrain.flush(ground)
  waves.add(0,-1.58,0,w*6,.2,d*7,'#5ac8e7')
@@ -4744,6 +5034,10 @@ function makeTerrain(){
  waves.flush(ocean)
  ocean.children.forEach(m=>m.castShadow=false)
  sun.castShadow=!city
+ const reach=Math.max(1,(maxX-minX+1)/64)
+ Object.assign(sun.shadow.camera,{left:-29*reach,right:29*reach,top:34*reach,bottom:-29*reach,far:90*reach})
+ sun.position.set(-20*reach,38*reach,16*reach)
+ sun.shadow.camera.updateProjectionMatrix()
 }
 function cameraDistance(){
  const forward=camera.getWorldDirection(new T.Vector3())
@@ -5594,8 +5888,9 @@ function modal(title,html){
 $('close').onclick=()=>$('modal').close()
 $('help').onclick=()=>modal('건축가의 첫걸음',
  '<p><b>만지고 놀기</b><br>탐험 중 물건 가까이에서 화면 속 물건이나 노란 버튼을 누르세요. 문과 상자를 열고, 조명과 분수를 켜고, 동물을 쓰다듬을 수 있어요. 컴퓨터에서는 E 키도 쓸 수 있어요. 우리 반 → 상호작용 연습 마당에서 먼저 해 보세요.</p>'+
- '<p><b>우리 반</b><br>선생님이 교실을 만들고, 학생은 교실 코드와 번호로 입장해요. QR로 입장하면 교실 코드가 자동으로 입력돼요. 처음에는 1~5번, 6~10번, 11~15번이 같은 모둠이에요. 선생님이 모둠을 바꿀 수 있어요. 내 마을에서 꾸민 작품은 우리 반에서 제출해요.</p>'+
- '<p><b>친구 마을 방문</b><br>개인 마을 탐험 또는 세 모둠 탐험을 누르세요. 마을 지도로 친구 마을에 바로 갈 수 있어요. 새로 제출한 작품은 탐험에 다시 들어오면 보여요.</p>'+
+ '<p><b>우리 반</b><br>선생님이 교실을 만들고, 학생은 교실 코드와 번호로 입장해요. QR로 입장하면 교실 코드가 자동으로 입력돼요. 처음에는 1~5번, 6~10번, 11~15번이 같은 모둠이에요. 선생님이 모둠마다 주거·상업·공공·공원·놀이 구역을 정해 줘요. 우리 모둠 구역(96×96칸)을 함께 실시간으로 지어요.</p>'+
+ '<p><b>연결 도로</b><br>구역 네 변 가운데의 도로는 지울 수 없어요. 이 도로를 마을 안으로 이어 주면 세 구역이 하나의 도시로 이어져요.</p>'+
+ '<p><b>우리 도시 탐험</b><br>우리 반에서 우리 도시 탐험을 누르면 세 구역을 이어서 걸어요. 마을 지도로 다른 모둠 구역 입구에 바로 갈 수 있어요. 친구들이 짓는 모습도 바로 보여요.</p>'+
  '<p><b>마을 꾸미기</b><br>마을에서 동물, 놀이기구, 교통수단을 골라요. 큰 물건은 표시된 크기만큼 빈 곳이 필요해요. 오른쪽 달을 누르면 불빛이 켜져요.</p>'+
  '<p><b>벽과 지붕</b><br>빈 땅을 눌러 첫 블록을 놓아요. 위를 누르면 높아지고 옆면을 누르면 옆으로 길어져요. 32층까지 쌓을 수 있어요.</p>'+
  '<p><b>지붕을 직접 쌓기</b><br>지붕에서 경사지붕을 고르고 회전 버튼으로 방향을 정해요. 놓을 곳을 꾹 누르면 모양이 보여요. 설치한 경사면을 다시 누르면 비탈이 이어져요. 180° 돌린 뒤 누르면 반대쪽 경사가 시작돼요.</p>'+
@@ -5607,7 +5902,7 @@ $('help').onclick=()=>modal('건축가의 첫걸음',
  '<p><b>마을 탐험</b><br>왼쪽 원이나 방향키로 걷고 화면을 밀어 둘러봐요. 손 흔들기 버튼이나 H 키로 인사해요. 같은 공간에 있는 친구에게도 보여요.</p>')
 function downloadTown(){
    const link=document.createElement('a')
-   link.href=URL.createObjectURL(new Blob([JSON.stringify({version:5,size:team?64:32,night,cells:world})],{type:'application/json'}))
+   link.href=URL.createObjectURL(new Blob([JSON.stringify({version:5,size:team?TEAM:32,night,cells:world})],{type:'application/json'}))
    link.download=team?team+'모둠.json':(room?.seat?room.seat+'번':'')+'꿈마을.json';link.click()
    setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
