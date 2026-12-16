@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>꿈마을 건축소 5.1</title>
+<title>꿈마을 건축소 5.2</title>
 <style>
 :root{--ink:#203949;--green:#14755d;--paper:#fffef7;--rim:2px solid var(--ink);--tray:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -265,13 +265,25 @@ em{font:800 12px sans-serif;color:#18705d}
 body:not(.walking) #useObject{display:none}
 @media(max-width:740px){#useObject{bottom:160px;right:16px;min-height:52px;font-size:15px;padding:0 13px}}
 @media(max-height:480px){#useObject{bottom:95px}#viewpoint{bottom:25px}}
+#wave{display:none;position:fixed;bottom:54px;right:185px;z-index:3;background:#ccf7e4}
+.walking #wave{display:flex}
+@media(max-width:740px),(max-height:600px){
+ #wave{right:16px;bottom:32px;font-size:14px}
+ #viewpoint{bottom:90px;right:16px}
+ #useObject{bottom:150px;right:16px}
+}
+@media(max-width:530px){
+ #wave{bottom:63px}#viewpoint{bottom:120px}#useObject{bottom:180px}
+}
+@media(max-height:480px){#wave{bottom:16px}#viewpoint{bottom:72px}#useObject{bottom:128px}.walking #zoom{top:19%}}
 </style>
 </head>
 <body data-solo="yes">
 <canvas id="view" aria-label="3D 마을 작업 공간"></canvas>
-<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>5.1</em></b><small id="status">내 마을</small></div></header>
+<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>5.2</em></b><small id="status">내 마을</small></div></header>
 <div id="classDock"><button id="classBtn"><span id="classLabel">우리 반</span><span id="classState"></span></button><button id="travel">마을 지도</button></div>
 <button hidden id="useObject"></button>
+<button id="wave">손 흔들기</button>
 <button id="viewpoint">내 눈으로 보기</button>
 <input hidden type="file" multiple accept=".json" id="uploadPlots">
 <nav><button id="file" aria-label="마을 관리" data-icon="folder"><span>마을 관리</span></button><button id="help" aria-label="도움말" data-icon="help"></button><button id="walk" data-icon="walk"><span>탐험하기</span></button></nav>
@@ -1410,7 +1422,7 @@ function credentials(code,seat){
 }
 async function request(data){
  if(location.protocol==='file:')throw Error('공동 건축은 교실 서버 주소에서 열어 주세요. 이 파일에서는 저장 작품을 합칠 수 있어요.')
- const resp=await fetch('/api/class',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(15000)})
+ const resp=await fetch('/api/class',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(data.action==='motion'?1800:15000)})
  const result=await resp.json()
  if(!resp.ok)throw Object.assign(Error(result.error||'교실 연결을 확인하세요.'),{status:resp.status})
  return result
@@ -1468,25 +1480,43 @@ function classStatus(){
  $('classState').textContent=roomMessage||(place==='team'?(pending.length?'저장 중':'동기화됨')+' · '+count+'/5명':city?'도시 탐험':room?'우리 반':'')
  if(place!=='personal')$('status').textContent=city?.practice?'상호작용 연습 마당':city?'도시 탐험 · '+city.plots.length+'곳':team+'모둠 · 64 × 64'
 }
-function refreshPeers(){
+let motionBusy=false,fastAt=-Infinity,motionRetry=0
+function canShareMotion(){
+ return document.body.dataset.lan==='yes'&&joined&&walking&&!city?.local&&place!=='personal'
+}
+async function sendMotion(){
+ if(!canShareMotion()||changing||motionBusy||document.hidden||performance.now()<motionRetry)return
+ motionBusy=true
+ const epoch=track
+ try{
+   const data=await classCall('motion',{...syncPayload(),layout:city?.signature})
+   if(epoch===track&&canShareMotion()){
+     fastAt=performance.now()
+     refreshPeers(data.people,true)
+   }
+ }catch{motionRetry=performance.now()+2000}
+ finally{motionBusy=false}
+}
+function refreshPeers(list=peers,fast=false){
+ if(!fast&&canShareMotion()&&performance.now()-fastAt<550)return
  const group=peerGroup
  const wanted=new Set()
- for(const p of peers){
-   if(p.seat===room?.seat||!p.walking||p.place!==place||p.team!==team||place==='personal'||city?.local)continue
+ for(const p of list){
+   if(p.seat===room?.seat||!p.walking||p.place!==place||p.team!==team||place==='personal'||city?.local||city&&p.layout!==city.signature)continue
    wanted.add(p.seat)
    let actor=group.children.find(m=>m.userData.seat===p.seat)
    if(!actor){
      actor=avatar(p.skin,p.seat)
      group.add(actor)
    }
-   actor.position.set(p.x,0,p.z)
-   actor.rotation.y=p.angle
+   follow(actor,p,performance.now(),fast)
+   if(!walking)actor.visible=true
    actor.userData.shirt.material.color.set(styles[p.skin])
  }
  for(const actor of [...group.children])if(!wanted.has(actor.userData.seat))removeAvatar(actor)
 }
 function syncPayload(){
- return {team,place,rev:revision,walking:walking&&!city?.local,x:person.x,z:person.z,angle:heading,skin:currentSkin}
+ return {team,place,rev:revision,walking:walking&&!city?.local,x:person.x,z:person.z,angle:hero.rotation.y,skin:currentSkin,...gesturePacket()}
 }
 async function syncRoom(){
  if(!room||syncing||changing||!joined)return
@@ -1567,6 +1597,7 @@ function assemble(plots,local=false){
 }
 function switchPlace(next,map,layout=null,number=0){
  track++
+ fastAt=-Infinity
  if(walking)$('walk').onclick()
  if(place==='personal'){
    personal=world
@@ -1679,6 +1710,7 @@ function setupClass(){
  }
  classStatus()
  setInterval(syncRoom,1100)
+ if(document.body.dataset.lan==='yes')setInterval(sendMotion,125)
  window.addEventListener('beforeunload',e=>{if(pending.length){e.preventDefault();e.returnValue=''}})
 }
 let publishFiles=false
@@ -1774,33 +1806,46 @@ function tag(text,fill='#174a56'){
  return obj
 }
 function avatar(skin,seat){
- const actor=new T.Group()
- actor.userData.seat=seat
- function part(x,y,z,w,h,d,color){
+ const actor=new T.Group(),rig=actor.userData
+ Object.assign(rig,{seat,phase:0,pace:0,limbs:[],wave:-Infinity,reach:-Infinity,beat:(seat||0)*1.71})
+ function joint(parent,x,y,z){
+   const g=new T.Group()
+   g.position.set(x,y,z)
+   parent.add(g)
+   return g
+ }
+ function part(parent,x,y,z,w,h,d,color){
    const box=new T.Mesh(cube,new T.MeshLambertMaterial({color}))
    box.scale.set(w,h,d)
    box.position.set(x,y,z)
-   actor.add(box)
+   parent.add(box)
    return box
  }
- const dark='#382d36',cream='#ffe8bb'
- actor.userData.shirt=part(0,.862,0,.52,.64,.33,styles[skin])
- part(0,1.437,0,.61,.57,.56,'#ffd1a0')
- part(0,1.68,.02,.65,.18,.61,dark)
- part(0,1.485,.236,.64,.38,.14,dark)
- part(0,1.778,0,.7,.08,.64,'#efa531')
- part(0,1.876,0,.52,.13,.49,'#ffce51')
- part(0,.9,.212,.42,.44,.18,'#244360')
- part(0,.86,.31,.32,.19,.06,cream)
- part(0,.96,.348,.085,.11,.024,'#ee9441')
- actor.userData.limbs=[]
- for(const s of [-1,1]){
-   part(s*.135,1.416,-.287,.066,.09,.02,dark)
-   part(s*.225,1.336,-.287,.09,.04,.018,'#ef9075')
-   const leg=part(s*.136,.313,0,.225,.47,.255,'#315074')
-   const arm=part(s*.347,.873,0,.16,.48,.24,cream)
-   const shoe=part(s*.136,.102,-.025,.24,.16,.32,dark)
-   actor.userData.limbs.push({leg,arm,shoe,s})
+ const dark='#382d36',cream='#ffe8bb',denim='#315074'
+ const body=rig.body=joint(actor,0,.62,0)
+ const head=rig.head=joint(body,0,.57,0)
+ rig.shirt=part(body,0,.28,0,.52,.59,.33,styles[skin])
+ part(head,0,.27,0,.61,.57,.56,'#ffd1a0')
+ part(head,0,.52,.02,.65,.18,.61,dark)
+ part(head,0,.325,.236,.64,.38,.14,dark)
+ part(head,0,.61,0,.7,.08,.64,'#efa531')
+ part(head,0,.708,0,.52,.13,.49,'#ffce51')
+ part(body,0,.29,.212,.42,.44,.18,'#244360')
+ part(body,0,.25,.31,.32,.19,.06,cream)
+ part(body,0,.35,.348,.085,.11,.024,'#ee9441')
+ for(const side of [-1,1]){
+   part(head,side*.135,.25,-.287,.066,.09,.02,dark)
+   part(head,side*.225,.17,-.287,.09,.04,.018,'#ef9075')
+   const hip=joint(actor,side*.134,.62,0),knee=joint(hip,0,-.268,0),ankle=joint(knee,0,-.268,0)
+   part(hip,0,-.124,0,.222,.306,.245,denim)
+   part(knee,0,-.131,0,.203,.282,.22,denim)
+   part(ankle,0,-.025,-.035,.233,.166,.319,dark)
+   const shoulder=joint(body,side*.346,.485,0)
+   part(shoulder,0,-.10,0,.175,.266,.232,cream)
+   const elbow=joint(shoulder,0,-.221,0)
+   part(elbow,0,-.085,0,.158,.202,.192,cream)
+   part(elbow,0,-.223,0,.164,.124,.176,'#ffd1a0')
+   rig.limbs.push({side,hip,knee,ankle,shoulder,elbow})
  }
  if(seat!==undefined){
    const plate=tag(seat?seat+'번':'선생님')
@@ -1814,11 +1859,93 @@ function removeAvatar(actor){
  actor.traverse(obj=>{obj.material?.map?.dispose();obj.material?.dispose()})
 }
 function paintAvatar(){hero.userData.shirt.material.color.set(styles[currentSkin])}
-function stride(amount){
- for(const {leg,arm,shoe,s} of hero.userData.limbs){
-   leg.rotation.x=s*amount;arm.rotation.x=-s*amount
-   leg.position.z=-.21*s*amount;shoe.position.z=-.43*s*amount-.025
+function turnDelta(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a))}
+function gestureEnvelope(age,duration){
+ if(age<0||age>=duration)return 0
+ return Math.sin(Math.PI*.5*Math.min(1,age/190,(duration-age)/240))
+}
+function pose(actor,time,dt,travelled,facing,look){
+ const r=actor.userData
+ const diff=turnDelta(actor.rotation.y,facing)
+ actor.rotation.y+=diff*(1-Math.exp(-15*dt))
+ const velocity=travelled/Math.max(.001,dt)
+ r.pace+=(Math.min(1,velocity/3.35)-r.pace)*(1-Math.exp(-16*dt))
+ if(r.pace<.002)r.pace=0
+ // Advance the gait only when the feet actually travel, including on a diagonal.
+ r.phase=(r.phase+travelled*Math.PI/(.78+.074*Math.min(6,velocity)))%(2*Math.PI)
+ const phase=r.phase,pace=r.pace
+ const wave=gestureEnvelope(time-r.wave,1580),reach=gestureEnvelope(time-r.reach,620)
+ const wavePhase=wave?(time-r.wave)*.014:0
+ const breath=Math.sin(time*.00265+r.beat)
+ const sway=Math.cos(phase)*pace
+ const height=.623-.047*pace*Math.sin(phase)**2
+ r.body.position.set(.022*sway,height+.006*breath,-.02*pace)
+ r.body.rotation.set(.095*pace+.095*reach,-.093*Math.sin(phase)*pace,.038*sway+.05*wave)
+ r.head.rotation.set(-.08*pace+.017*breath+.028*sway,clamp(turnDelta(actor.rotation.y,look),-.45,.45)*.67,-.03*sway)
+ for(const {side,hip,knee,ankle,shoulder,elbow} of r.limbs){
+   const swing=side*Math.sin(phase)*pace
+   // The stance foot stays on the ground. Solve two equal leg links to the lifted ankle.
+   const lift=.13*Math.max(0,side*Math.cos(phase))**1.6*pace
+   const z=-.224*swing,drop=height-.108-lift
+   const bend=Math.acos(Math.min(1,Math.hypot(z,drop)/.536))
+   hip.position.y=height
+   hip.rotation.x=Math.atan2(-z,drop)+bend
+   knee.rotation.x=-2*bend
+   ankle.rotation.x=-hip.rotation.x-knee.rotation.x+.11*lift*side*Math.sin(phase)/.13
+   const greet=side===1?wave:0,point=side===-1?reach:0
+   shoulder.rotation.x=(-.51*swing-.08)*(1-greet-point)+1.26*point+.16*greet
+   shoulder.rotation.z=side*(.075+.026*breath+.06*pace)+greet*(2.45+.24*Math.sin(wavePhase))
+   elbow.rotation.x=.17+.28*pace+.2*point
+   elbow.rotation.z=greet*(.59+.45*Math.sin(wavePhase-.6))
  }
+}
+function greet(){
+ if(!walking)return
+ hero.userData.wave=performance.now()
+ if(!thirdPerson){thirdPerson=true;cameraLabel()}
+ note('손을 흔들어 인사해요!')
+ draw()
+}
+function gesturePacket(){
+ const now=performance.now()
+ const age=t=>now-t>=0&&now-t<1600?Math.round(now-t):-1
+ return {wave:age(hero.userData.wave),reach:age(hero.userData.reach)}
+}
+function follow(actor,p,time,fast){
+ const r=actor.userData
+ const dist=Math.hypot(actor.position.x-p.x,actor.position.z-p.z)
+ if(!r.goal||!walking||dist>(fast?3.8:10)||time-r.seen>2300){
+   actor.position.set(p.x,.01,p.z)
+   actor.rotation.y=p.angle
+   r.pace=0
+ }
+ if(!r.goal||p.x!==r.goal.x||p.z!==r.goal.z){
+   r.origin={x:actor.position.x,z:actor.position.z}
+   r.since=time
+   r.duration=fast?clamp(time-(r.lastUpdate??(time-125)),85,265):950
+   r.lastUpdate=time
+ }
+ r.seen=time;r.goal=p
+ for(const field of ['wave','reach']){
+   const age=p[field]
+   if(Number.isFinite(age)&&age>=0&&age<1600&&Math.abs(time-age-r[field])>340)r[field]=time-age
+ }
+}
+function animateFriends(time,dt){
+ let active=false
+ for(const actor of peerGroup.children){
+   const r=actor.userData,p=r.goal
+   if(!p)continue
+   const f=clamp((time-r.since)/r.duration,0,1)
+   const x=r.origin.x+(p.x-r.origin.x)*f,z=r.origin.z+(p.z-r.origin.z)*f
+   const distance=Math.hypot(x-actor.position.x,z-actor.position.z)
+   actor.position.set(x,.01,z)
+   actor.visible=Math.hypot(x-person.x,z-person.z)>.37
+   if(!actor.visible)continue
+   pose(actor,time,dt,distance,p.angle,p.angle)
+   if(distance>.001||r.pace||time-r.wave<1650||time-r.reach<650||Math.abs(turnDelta(actor.rotation.y,p.angle))>.006)active=true
+ }
+ return active
 }
 function cameraLabel(){$('viewpoint').textContent=thirdPerson?'내 눈으로 보기':'캐릭터 보기'}
 function road(i){const p=city.plots[i];return [p.x+(!city.local&&room?.seat?((room.seat-1)%5-2)*1.25:0),p.z+city.pitch/2-1]}
@@ -1828,7 +1955,7 @@ function travel(i){
  if(!walking)$('walk').onclick()
  const [x,z]=road(i)
  person.set(x,1.48,z)
- heading=0;tilt=-.27
+ heading=0;tilt=-.27;resetMotion()
  resetStick();draw();note(district(city.plots[i])+' 입구')
 }
 function openMap(){
@@ -2086,6 +2213,9 @@ function activate(id){
  if(!walking||!id||!world[id]||$('modal').open)return
  if(!inReach(id))return note('조금 더 가까이 다가가 보세요.')
  const [t,r]=world[id]
+ const [tx,,tz]=coords(id)
+ hero.userData.reach=performance.now()
+ facing=Math.atan2(person.x-tx,person.z-tz)
  if(pets.has(t)){
    motions.set(id,{start:performance.now(),duration:500,current:0,pet:true})
    return note(t+' 친구가 반갑게 뛰어요 ♥')
@@ -2218,8 +2348,7 @@ function draw(){
  camera.near=walking?.045:Math.max(.15,extent()*1.8/zoom)
  hero.visible=walking&&thirdPerson
  if(walking){
-   hero.position.set(person.x,.03,person.z)
-   hero.rotation.y=heading
+   hero.position.set(person.x,.01,person.z)
    camera.position.copy(person)
    camera.rotation.set(thirdPerson?Math.min(.14,tilt):tilt,heading,0,'YXZ')
    if(thirdPerson)cameraDistance()
@@ -2639,12 +2768,14 @@ function stick(e){
 }
 $('joy').onpointermove=stick
 $('joy').onlostpointercapture=resetStick
-window.onblur=resetStick
+window.onblur=()=>{resetStick();velocityX=velocityZ=0}
 window.onkeydown=e=>{
  if(!walking||$('modal').open)return
+ if(e.code==='KeyH'&&!e.repeat)greet()
  if(e.code==='KeyE'&&!e.repeat)activate(nearest)
  keys.add(e.key.toLowerCase())
 }
+$('wave').onclick=greet
 $('useObject').onclick=()=>activate(nearest)
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 
@@ -2655,23 +2786,47 @@ function pass(x,z){
  }
  return true
 }
-let animation
+let animation,velocityX=0,velocityZ=0,facing=0,idleFrame=0
+function resetMotion(){
+ velocityX=velocityZ=0
+ facing=heading
+ hero.rotation.y=heading
+ Object.assign(hero.userData,{phase:0,pace:0,wave:-Infinity,reach:-Infinity})
+ pose(hero,performance.now(),.016,0,heading,heading)
+}
 function frame(time){
  if(!walking)return
- const speed=Math.min(.10,(time-last)/1000)*(city?6:3.8)
+ const dt=clamp((time-last)/1000,.001,.08)
  last=time
  const down=(a,b)=>Number(keys.has(a)||keys.has(b))
  const x=joyX+down('d','arrowright')-down('a','arrowleft'),z=joyY+down('s','arrowdown')-down('w','arrowup')
  const animated=animateObjects(time)
- if((x||z)&&!$('modal').open){
-   const nx=clamp(person.x+(x*Math.cos(heading)+z*Math.sin(heading))*speed,minX-.25,maxX+.25)
-   const nz=clamp(person.z+(z*Math.cos(heading)-x*Math.sin(heading))*speed,minZ-.25,maxZ+.25)
+ const paused=$('modal').open
+ const strength=Math.hypot(x,z)
+ const speed=(city?6:3.8)/Math.max(1,strength)
+ const response=1-Math.exp(-dt*(strength?16:26))
+ velocityX+=((x*Math.cos(heading)+z*Math.sin(heading))*speed-velocityX)*response
+ velocityZ+=((z*Math.cos(heading)-x*Math.sin(heading))*speed-velocityZ)*response
+ if(paused||Math.hypot(velocityX,velocityZ)<.025)velocityX=velocityZ=0
+ const oldX=person.x,oldZ=person.z
+ const steps=Math.max(1,Math.ceil(dt*Math.hypot(velocityX,velocityZ)/.18))
+ for(let i=0;i<steps&&(velocityX||velocityZ);i++){
+   const nx=clamp(person.x+velocityX*dt/steps,minX-.25,maxX+.25)
+   const nz=clamp(person.z+velocityZ*dt/steps,minZ-.25,maxZ+.25)
    if(pass(nx,person.z))person.x=nx
+   else velocityX=0
    if(pass(person.x,nz))person.z=nz
-   stride(Math.sin(time*.014)*.56)
-   draw()
- }else if(hero.userData.limbs[0].leg.rotation.x){stride(0);draw()}
- else if(animated)draw()
+   else velocityZ=0
+ }
+ const dx=person.x-oldX,dz=person.z-oldZ,dist=Math.hypot(dx,dz)
+ if(dist>.0001)facing=Math.atan2(-dx,-dz)
+ else if(time-hero.userData.reach>510)facing=heading
+ pose(hero,time,dt,dist,facing,heading)
+ const active=animateFriends(time,dt)
+ const r=hero.userData
+ if(animated||!paused&&(active||dist||r.pace||time-r.wave<1700||time-r.reach<700||Math.abs(turnDelta(hero.rotation.y,facing))>.004||time-idleFrame>98&&(hero.visible||peerGroup.children.length))){
+   draw();idleFrame=time
+ }
  animation=requestAnimationFrame(frame)
 }
 $('walk').onclick=()=>{
@@ -2683,7 +2838,7 @@ $('walk').onclick=()=>{
    spots.sort((a,b)=>score(a)-score(b))
    if(!spots.length)return note('걸어 다닐 빈 땅을 남겨 주세요.')
    person.set(spots[0][0],1.48,spots[0][1])
-   heading=0;tilt=-.29
+   heading=0;tilt=-.29;resetMotion()
    last=performance.now()
    animation=requestAnimationFrame(frame)
  }else{cancelAnimationFrame(animation);animateObjects(Infinity)}
@@ -2692,6 +2847,7 @@ $('walk').onclick=()=>{
  document.body.classList.toggle('walking',walking)
  $('walk').innerHTML=svg(walking?'블록':'walk')+'<span>'+(walking?(city?'도시 보기':readOnly()?'모둠 보기':'건축으로'):'탐험하기')+'</span>'
  resetStick();note();draw()
+ if(joined&&!changing)syncRoom()
 }
 function modal(title,html){
  if(!walking&&mode==='auto'&&title==='마을 관리')setMode('single')
@@ -2714,7 +2870,7 @@ $('help').onclick=()=>modal('건축가의 첫걸음',
  '<p><b>창문 만들기</b><br>지우개로 벽 가운데 한 칸을 빼고, 유리를 골라 빈칸 아래 블록의 윗면을 눌러요.</p>'+
  '<p><b>위치 확인과 회전</b><br>꾹 누른 채 손가락을 옮기고 원하는 칸에서 떼세요. 선택한 소품을 다시 누르면 놓을 방향이 90°씩 돌아가요.</p>'+
  '<p><b>시점 바꾸기</b><br>한 손가락으로 돌리고 두 손가락으로 확대하거나 이동해요. 컴퓨터에서는 휠로 확대하고 Shift를 누른 채 끌어 이동해요.</p>'+
- '<p><b>마을 탐험</b><br>왼쪽 원이나 방향키로 걷고 화면을 밀어 둘러봐요.</p>')
+ '<p><b>마을 탐험</b><br>왼쪽 원이나 방향키로 걷고 화면을 밀어 둘러봐요. 손 흔들기 버튼이나 H 키로 인사해요. 같은 공간에 있는 친구에게도 보여요.</p>')
 function downloadTown(){
    const link=document.createElement('a')
    link.href=URL.createObjectURL(new Blob([JSON.stringify({version:5,size:team?64:32,night,cells:world})],{type:'application/json'}))
