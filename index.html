@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>꿈마을 건축소 6.3</title>
+<title>꿈마을 건축소 6.4</title>
 <style>
 :root{--ink:#203949;--green:#14755d;--paper:#fffef7;--rim:2px solid var(--ink);--tray:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -338,7 +338,7 @@ body.walkbuild #jump{bottom:216px}
 </head>
 <body data-solo="yes">
 <canvas id="view" aria-label="3D 마을 작업 공간"></canvas>
-<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.3</em></b><small id="status">내 마을</small></div></header>
+<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.4</em></b><small id="status">내 마을</small></div></header>
 <div id="classDock"><button id="classBtn"><span id="classLabel">우리 반</span><span id="classState"></span></button><button id="travel">마을 지도</button></div>
 <button hidden id="useObject"></button>
 <button id="wave">손 흔들기</button>
@@ -3816,21 +3816,24 @@ function applyCells(base,patch){
 // ---- 테스트 교실: Firebase 대신 이 브라우저의 저장 공간과 탭 사이 알림을 쓰는 가짜 데이터베이스 ----
 const testBox={chan:null,uid:null,subs:new Set(),leaving:new Map(),db:null}
 const testCopy=v=>v==null?null:JSON.parse(JSON.stringify(v))
-// 탭 사이에서 바로 같은 값을 보도록 IndexedDB 한 칸에 전체 자료를 둬요. 고칠 때는 Web Locks로 한 탭씩만 고쳐요.
+// 테스트 교실 자료는 IndexedDB에 '칸'별로 나눠 둬요(dream6/교실/people, …/blocks 등).
+// 위치처럼 자주 바뀌는 칸을 고쳐도 다른 칸(블록·스티커)은 기다리지 않아요. 고칠 때는 칸마다 Web Locks로 한 탭씩만 고쳐요.
+const testSegs=path=>path.split('/').filter(Boolean)
+function testBucket(path){const s=testSegs(path);return s.slice(0,s[0]==='dream6'?3:2).join('/')}
 function testDb(){
  return testBox.db??=new Promise((ok,no)=>{
-   const r=indexedDB.open('dream6test',1)
-   r.onupgradeneeded=()=>r.result.createObjectStore('t')
+   const r=indexedDB.open('dream6test2',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('b')
    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
  })
 }
-async function testTree(){
+async function testLoad(bucket){
  const d=await testDb()
- return new Promise((ok,no)=>{const q=d.transaction('t').objectStore('t').get('tree');q.onsuccess=()=>ok(q.result||{});q.onerror=()=>no(q.error)})
+ return new Promise((ok,no)=>{const q=d.transaction('b').objectStore('b').get(bucket);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>no(q.error)})
 }
-async function testSave(tree){
+async function testStore(bucket,value){
  const d=await testDb()
- return new Promise((ok,no)=>{const tx=d.transaction('t','readwrite');tx.objectStore('t').put(tree,'tree');tx.oncomplete=()=>ok();tx.onerror=()=>no(Error('테스트 기록을 저장하지 못했어요.'))})
+ return new Promise((ok,no)=>{const tx=d.transaction('b','readwrite');const st=tx.objectStore('b');value==null?st.delete(bucket):st.put(value,bucket);tx.oncomplete=()=>ok();tx.onerror=()=>no(Error('테스트 기록을 저장하지 못했어요.'))})
 }
 function testClean(v){
  if(v===null||typeof v!=='object')return v??null
@@ -3838,17 +3841,32 @@ function testClean(v){
  for(const [k,x] of Object.entries(v)){const c=testClean(x);if(c!==null)out[k]=c}
  return Object.keys(out).length?out:null
 }
-function testRead(tree,path){
- let v=tree
- for(const k of path.split('/').filter(Boolean)){if(v==null||typeof v!=='object')return null;v=v[k]}
+function testInside(root,segs){
+ let v=root
+ for(const k of segs){if(v==null||typeof v!=='object')return null;v=v[k]}
  return testClean(v)
 }
-function testWrite(tree,path,value){
- const ks=path.split('/').filter(Boolean)
- let o=tree
- for(const k of ks.slice(0,-1)){if(o[k]==null||typeof o[k]!=='object')o[k]={};o=o[k]}
- if(value==null)delete o[ks.at(-1)]
- else o[ks.at(-1)]=value
+function testPut(root,segs,value){
+ if(!segs.length)return value
+ root=root&&typeof root==='object'?root:{}
+ let o=root
+ for(const k of segs.slice(0,-1)){if(o[k]==null||typeof o[k]!=='object')o[k]={};o=o[k]}
+ if(value==null)delete o[segs.at(-1)]
+ else o[segs.at(-1)]=value
+ return testClean(root)
+}
+async function testGet(path){
+ const segs=testSegs(path),depth=segs[0]==='dream6'?3:2,b=testBucket(path)
+ if(segs.length>=depth)return testInside(await testLoad(b),segs.slice(depth))
+ const d=await testDb()
+ const rows=await new Promise((ok,no)=>{
+   const out={},q=d.transaction('b').objectStore('b').openCursor()
+   q.onsuccess=()=>{const c=q.result;if(!c)return ok(out);if(String(c.key).startsWith(path+'/'))out[c.key]=c.value;c.continue()}
+   q.onerror=()=>no(q.error)
+ })
+ let root=null
+ for(const [k,v] of Object.entries(rows))root=testPut(root,testSegs(k).slice(segs.length),v)
+ return testClean(root)
 }
 function testStamp(v){
  if(v&&typeof v==='object'){
@@ -3857,16 +3875,29 @@ function testStamp(v){
  }
  return v
 }
-async function testNotify(){const t=await testTree();for(const sub of testBox.subs)sub(t)}
-function testEdit(fn){
- return navigator.locks.request('dream6test',async()=>{
-   const t=await testTree()
-   const result=fn(t)
-   if(result!==false){await testSave(t);testBox.chan?.postMessage(1);setTimeout(testNotify)}
-   return {t,result}
+// 한 칸 안의 여러 자리를 한 번에 고쳐요. fn이 false를 돌려주면 저장하지 않아요.
+function testEdit(bucket,fn){
+ return navigator.locks.request('dream6test:'+bucket,async()=>{
+   const depth=testSegs(bucket).length
+   let root=await testLoad(bucket)
+   const api={read:path=>testInside(root,testSegs(path).slice(depth)),write:(path,v)=>{root=testPut(root,testSegs(path).slice(depth),v)}}
+   const result=fn(api)
+   if(result!==false){await testStore(bucket,root);testBox.chan?.postMessage(bucket);setTimeout(()=>testNotify(bucket))}
+   return {api,result}
  })
 }
-function testReset(){return navigator.locks.request('dream6test',()=>testSave({}))}
+async function testNotify(bucket){
+ const cache=new Map()
+ for(const sub of testBox.subs){
+   if(bucket&&!sub.bucket.startsWith(bucket)&&!bucket.startsWith(sub.bucket))continue
+   sub(cache)
+ }
+}
+async function testReset(){
+ const d=await testDb()
+ await new Promise(ok=>{const tx=d.transaction('b','readwrite');tx.objectStore('b').clear();tx.oncomplete=ok;tx.onerror=ok})
+ testBox.chan?.postMessage('')
+}
 function testClient(){
  if(!testBox.uid){
    try{testBox.uid=sessionStorage.getItem('dream6testUid')}catch{}
@@ -3874,40 +3905,45 @@ function testClient(){
  }
  if(!testBox.chan){
    testBox.chan=new BroadcastChannel('dream6test')
-   testBox.chan.onmessage=testNotify
+   testBox.chan.onmessage=e=>testNotify(e.data)
    addEventListener('pagehide',()=>{
-     if(testBox.leaving.size)testEdit(t=>{for(const path of testBox.leaving.values())testWrite(t,path,null)})
+     for(const path of testBox.leaving.values())testEdit(testBucket(path),api=>api.write(path,null))
    })
  }
  const snap=v=>({val:()=>testCopy(v)})
  const db={
    ref:(store,path)=>({path}),
    serverTimestamp:()=>({'.sv':'timestamp'}),
-   async get(r){return snap(testRead(await testTree(),r.path))},
-   async set(r,v){await testEdit(t=>testWrite(t,r.path,testCopy(testStamp(v))))},
-   async update(r,values){await testEdit(t=>{for(const [k,v] of Object.entries(values))testWrite(t,r.path+'/'+k,testCopy(testStamp(v)))})},
+   async get(r){return snap(await testGet(r.path))},
+   async set(r,v){await testEdit(testBucket(r.path),api=>api.write(r.path,testCopy(testStamp(v))))},
+   async update(r,values){
+     const groups=new Map()
+     for(const [k,v] of Object.entries(values)){const path=r.path.replace(/\/$/,'')+'/'+k;const b=testBucket(path);if(!groups.has(b))groups.set(b,[]);groups.get(b).push([path,v])}
+     for(const [b,list] of groups)await testEdit(b,api=>{for(const [path,v] of list)api.write(path,testCopy(testStamp(v)))})
+   },
    async remove(r){return db.set(r,null)},
    async runTransaction(r,fn){
      let current,next
-     const {t}=await testEdit(t=>{
-       current=testRead(t,r.path)
+     const {api}=await testEdit(testBucket(r.path),api=>{
+       current=api.read(r.path)
        next=fn(testCopy(current))
        if(next===undefined)return false
-       testWrite(t,r.path,testCopy(testStamp(next)))
+       api.write(r.path,testCopy(testStamp(next)))
      })
      if(next===undefined)return {committed:false,snapshot:snap(current)}
-     return {committed:true,snapshot:snap(testRead(t,r.path))}
+     return {committed:true,snapshot:snap(api.read(r.path))}
    },
    onValue(r,cb){
      if(r.path==='.info/connected'){setTimeout(()=>cb(snap(true)));return ()=>{}}
      if(r.path==='.info/serverTimeOffset'){setTimeout(()=>cb(snap(0)));return ()=>{}}
      let last
-     const sub=tree=>{
-       const v=testRead(tree,r.path),text=JSON.stringify(v)
-       if(text!==last){last=text;cb(snap(v))}
+     const sub=async cache=>{
+       if(!cache.has(r.path))cache.set(r.path,testGet(r.path))
+       const v=await cache.get(r.path),text=JSON.stringify(v)
+       if(text!==last&&testBox.subs.has(sub)){last=text;cb(snap(v))}
      }
-     testBox.subs.add(sub)
-     testTree().then(t=>{if(testBox.subs.has(sub))sub(t)})
+     sub.bucket=testBucket(r.path)
+     testBox.subs.add(sub);sub(new Map())
      return ()=>testBox.subs.delete(sub)
    },
    onDisconnect(r){return {remove:async()=>{testBox.leaving.set(r.path,r.path)}}}
@@ -5787,6 +5823,7 @@ function tap(px,py){
    const [w,d]=selected==='지우개'?[1,1]:footprint(selected,rotation)
    if(selected!=='지우개'&&point.y>=0&&Math.abs(point.x-person.x)<w/2+.3&&Math.abs(point.z-person.z)<d/2+.3&&point.y<=Math.floor(foot)+1&&point.y+tall(selected)>foot)return note('내가 서 있는 자리에는 놓을 수 없어요.')
    hero.userData.reach=performance.now()
+   if(Math.hypot(point.x-person.x,point.z-person.z)>.3)facing=Math.atan2(person.x-point.x,person.z-point.z)
  }
  if(!point&&mode==='single'&&selected!=='지우개'){
    const [w,d]=footprint(selected,rotation)
@@ -5887,7 +5924,33 @@ function stick(e){
 $('joy').onpointermove=stick
 $('joy').onlostpointercapture=resetStick
 window.onblur=()=>{resetStick();velocityX=velocityZ=0}
+const panKeys={w:[0,1],arrowup:[0,1],s:[0,-1],arrowdown:[0,-1],a:[1,0],arrowleft:[1,0],d:[-1,0],arrowright:[-1,0]}
+let panning=false
+function panLoop(){
+ if(panning)return
+ panning=true
+ let before=performance.now()
+ const step=time=>{
+   const dt=clamp((time-before)/1000,0,.05);before=time
+   let x=0,y=0
+   for(const k of keys)if(panKeys[k]){x+=panKeys[k][0];y+=panKeys[k][1]}
+   if(walking||$('modal').open||!x&&!y){panning=false;return}
+   const speed=650*dt/Math.max(1,Math.hypot(x,y))
+   pan(x*speed,y*speed)
+   marker.visible=false
+   draw()
+   requestAnimationFrame(step)
+ }
+ requestAnimationFrame(step)
+}
 window.onkeydown=e=>{
+ if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName||''))return
+ if(!walking&&!$('modal').open&&panKeys[e.key.toLowerCase()]){
+   e.preventDefault()
+   keys.add(e.key.toLowerCase())
+   panLoop()
+   return
+ }
  if(!walking||$('modal').open)return
  if(e.code==='KeyH'&&!e.repeat)greet()
  if(e.code==='Space'){jumpAsk=true;e.preventDefault()}
@@ -5954,9 +6017,8 @@ function frame(time){
    if(foot<=ground){foot=ground;vy=0}
  }else if(foot<ground)foot=Math.min(ground,foot+dt*9)
  person.y=foot+1.48
- const dx=person.x-oldX,dz=person.z-oldZ,dist=Math.hypot(dx,dz)+Math.abs(foot-oldFoot)*.01
- if(dist>.0001)facing=Math.atan2(-dx,-dz)
- else if(time-hero.userData.reach>510)facing=heading
+ const dx=person.x-oldX,dz=person.z-oldZ,flat2=Math.hypot(dx,dz),dist=flat2+Math.abs(foot-oldFoot)*.01
+ if(flat2>.0001)facing=Math.atan2(-dx,-dz)
  pose(hero,time,dt,dist,facing,heading)
  const active=animateFriends(time,dt)
  const r=hero.userData
@@ -6011,7 +6073,7 @@ $('help').onclick=()=>modal('건축가의 첫걸음',
  '<p><b>연속 설치</b><br>연속을 고른 뒤 원하는 높이의 첫 칸부터 손가락을 끌어요. 손을 떼면 한 번에 놓이고 두 손가락을 대면 취소돼요.</p>'+
  '<p><b>창문 만들기</b><br>지우개로 벽 가운데 한 칸을 빼고, 유리를 골라 빈칸 아래 블록의 윗면을 눌러요.</p>'+
  '<p><b>위치 확인과 회전</b><br>꾹 누른 채 손가락을 옮기고 원하는 칸에서 떼세요. 선택한 소품을 다시 누르면 놓을 방향이 90°씩 돌아가요.</p>'+
- '<p><b>시점 바꾸기</b><br>한 손가락으로 돌리고 두 손가락으로 확대하거나 이동해요. 컴퓨터에서는 휠로 확대하고 Shift를 누른 채 끌어 이동해요.</p>'+
+ '<p><b>시점 바꾸기</b><br>한 손가락으로 돌리고 두 손가락으로 확대하거나 이동해요. 컴퓨터에서는 휠로 확대하고, 방향키나 W·A·S·D로 지도를 옮겨요. Shift를 누른 채 끌어도 이동해요.</p>'+
  '<p><b>마을 탐험</b><br>왼쪽 원이나 방향키로 걷고 화면을 밀어 둘러봐요. 손 흔들기 버튼이나 H 키로 인사해요. 같은 공간에 있는 친구에게도 보여요.</p>')
 function downloadTown(){
    const link=document.createElement('a')
