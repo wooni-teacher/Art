@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>꿈마을 건축소 6.2</title>
+<title>꿈마을 건축소 6.3</title>
 <style>
 :root{--ink:#203949;--green:#14755d;--paper:#fffef7;--rim:2px solid var(--ink);--tray:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -306,13 +306,39 @@ body:not(.walking) #useObject{display:none}
 .zoneCard{border:3px solid;border-radius:16px;padding:10px 14px;margin:10px 0;background:#fffdf4}
 .zoneCard b{font-size:18px;color:inherit!important}
 .zoneCard ul{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.6;font-weight:600}
+#gameBanner{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:5;background:#173546f2;color:white;border-radius:20px;padding:10px 22px;font-size:17px;font-weight:800;width:max-content;max-width:min(560px,56vw);text-align:center;pointer-events:none;box-shadow:0 4px 14px #0003;word-break:keep-all}
+#gameBanner small{display:block;color:#cdeee0;font-size:13px;font-weight:600;margin-top:3px}
+#gameBanner:empty{display:none}
+#stickerTray{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:8px;padding:8px}
+#stickerTray[hidden]{display:none}
+#stickerTray button{flex-direction:column;min-width:104px;min-height:70px;font-size:14px;gap:0;box-shadow:none}
+#stickerTray button small{font-size:11px;color:#6a7d86}
+#stickerTray button small:before{display:none}
+#stickerTray button.on{background:#ffda5d;border-color:#c98a14}
+#activityPick{background:#eef3fb;border-radius:16px;padding:10px 12px;margin:10px 0}
+#activityPick>b{display:block;font-size:14px;color:#1d4a7a;margin-bottom:4px}
+#activityPick .zoneRow>span{width:74px}
+#activityPick button.on{background:#ffda5d;border-color:#c98a14}
+.resultRow{justify-content:flex-start!important;text-align:left;min-height:50px}
+@media(max-width:740px){#stickerTray{top:150px}#stickerTray button{min-width:84px;font-size:12px}#gameBanner{font-size:14px;max-width:62vw}}
+body.walking.walkbuild #tray{display:grid}
+body.walking.walkbuild #tools{display:flex}
+body.walkbuild #joy{bottom:200px}
+body.walkbuild #wave,body.walkbuild #viewpoint{bottom:200px}
+body.walkbuild #useObject{bottom:262px}
+body.walkbuild #note{bottom:180px}
+#jump{display:none;position:fixed;z-index:3;left:182px;bottom:52px;min-width:76px;min-height:58px;background:#c8e6ff;font-size:16px}
+.walking #jump{display:flex}
+body.walkbuild #jump{bottom:216px}
+@media(max-width:630px){body.walking.walkbuild #tray{display:flex}}
+@media(max-width:740px),(max-height:600px){#jump{left:160px;bottom:60px;min-height:48px;font-size:14px}body.walkbuild #jump{bottom:206px}}
 #testArea{background:#eef3fb;border-radius:14px;padding:4px 12px;margin:8px 0}
 #testArea .joinLine{margin:6px 0}
 </style>
 </head>
 <body data-solo="yes">
 <canvas id="view" aria-label="3D 마을 작업 공간"></canvas>
-<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.2</em></b><small id="status">내 마을</small></div></header>
+<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.3</em></b><small id="status">내 마을</small></div></header>
 <div id="classDock"><button id="classBtn"><span id="classLabel">우리 반</span><span id="classState"></span></button><button id="travel">마을 지도</button></div>
 <button hidden id="useObject"></button>
 <button id="wave">손 흔들기</button>
@@ -3788,12 +3814,23 @@ function applyCells(base,patch){
  return copy
 }
 // ---- 테스트 교실: Firebase 대신 이 브라우저의 저장 공간과 탭 사이 알림을 쓰는 가짜 데이터베이스 ----
-const testBox={key:'dream6test',chan:null,uid:null,subs:new Set(),leaving:new Map()}
+const testBox={chan:null,uid:null,subs:new Set(),leaving:new Map(),db:null}
 const testCopy=v=>v==null?null:JSON.parse(JSON.stringify(v))
-function testTree(){try{return JSON.parse(localStorage.getItem(testBox.key))||{}}catch{return {}}}
-function testSave(tree){
- try{localStorage.setItem(testBox.key,JSON.stringify(tree))}
- catch{throw Error('테스트 저장 공간이 가득 찼어요. 테스트 기록을 지워 주세요.')}
+// 탭 사이에서 바로 같은 값을 보도록 IndexedDB 한 칸에 전체 자료를 둬요. 고칠 때는 Web Locks로 한 탭씩만 고쳐요.
+function testDb(){
+ return testBox.db??=new Promise((ok,no)=>{
+   const r=indexedDB.open('dream6test',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('t')
+   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+ })
+}
+async function testTree(){
+ const d=await testDb()
+ return new Promise((ok,no)=>{const q=d.transaction('t').objectStore('t').get('tree');q.onsuccess=()=>ok(q.result||{});q.onerror=()=>no(q.error)})
+}
+async function testSave(tree){
+ const d=await testDb()
+ return new Promise((ok,no)=>{const tx=d.transaction('t','readwrite');tx.objectStore('t').put(tree,'tree');tx.oncomplete=()=>ok();tx.onerror=()=>no(Error('테스트 기록을 저장하지 못했어요.'))})
 }
 function testClean(v){
  if(v===null||typeof v!=='object')return v??null
@@ -3820,7 +3857,16 @@ function testStamp(v){
  }
  return v
 }
-function testNotify(){for(const sub of testBox.subs)sub()}
+async function testNotify(){const t=await testTree();for(const sub of testBox.subs)sub(t)}
+function testEdit(fn){
+ return navigator.locks.request('dream6test',async()=>{
+   const t=await testTree()
+   const result=fn(t)
+   if(result!==false){await testSave(t);testBox.chan?.postMessage(1);setTimeout(testNotify)}
+   return {t,result}
+ })
+}
+function testReset(){return navigator.locks.request('dream6test',()=>testSave({}))}
 function testClient(){
  if(!testBox.uid){
    try{testBox.uid=sessionStorage.getItem('dream6testUid')}catch{}
@@ -3830,44 +3876,38 @@ function testClient(){
    testBox.chan=new BroadcastChannel('dream6test')
    testBox.chan.onmessage=testNotify
    addEventListener('pagehide',()=>{
-     if(!testBox.leaving.size)return
-     const t=testTree()
-     for(const path of testBox.leaving.values())testWrite(t,path,null)
-     try{testSave(t);testBox.chan.postMessage(1)}catch{}
+     if(testBox.leaving.size)testEdit(t=>{for(const path of testBox.leaving.values())testWrite(t,path,null)})
    })
  }
- const changed=()=>{testBox.chan.postMessage(1);setTimeout(testNotify)}
  const snap=v=>({val:()=>testCopy(v)})
  const db={
    ref:(store,path)=>({path}),
    serverTimestamp:()=>({'.sv':'timestamp'}),
-   async get(r){return snap(testRead(testTree(),r.path))},
-   set(r,v){return navigator.locks.request('dream6test',()=>{const t=testTree();testWrite(t,r.path,testCopy(testStamp(v)));testSave(t);changed()})},
-   update(r,values){return navigator.locks.request('dream6test',()=>{
-     const t=testTree()
-     for(const [k,v] of Object.entries(values))testWrite(t,r.path+'/'+k,testCopy(testStamp(v)))
-     testSave(t);changed()
-   })},
+   async get(r){return snap(testRead(await testTree(),r.path))},
+   async set(r,v){await testEdit(t=>testWrite(t,r.path,testCopy(testStamp(v))))},
+   async update(r,values){await testEdit(t=>{for(const [k,v] of Object.entries(values))testWrite(t,r.path+'/'+k,testCopy(testStamp(v)))})},
    async remove(r){return db.set(r,null)},
-   runTransaction(r,fn){
-     // 탭 사이에서도 한 번에 하나씩만 고치도록 잠가요(실제 Firebase 트랜잭션과 같은 효과).
-     return navigator.locks.request('dream6test',async()=>{
-       const t=testTree(),current=testRead(t,r.path)
-       const next=fn(testCopy(current))
-       if(next===undefined)return {committed:false,snapshot:snap(current)}
-       testWrite(t,r.path,testCopy(testStamp(next)));testSave(t);changed()
-       return {committed:true,snapshot:snap(testRead(t,r.path))}
+   async runTransaction(r,fn){
+     let current,next
+     const {t}=await testEdit(t=>{
+       current=testRead(t,r.path)
+       next=fn(testCopy(current))
+       if(next===undefined)return false
+       testWrite(t,r.path,testCopy(testStamp(next)))
      })
+     if(next===undefined)return {committed:false,snapshot:snap(current)}
+     return {committed:true,snapshot:snap(testRead(t,r.path))}
    },
    onValue(r,cb){
      if(r.path==='.info/connected'){setTimeout(()=>cb(snap(true)));return ()=>{}}
      if(r.path==='.info/serverTimeOffset'){setTimeout(()=>cb(snap(0)));return ()=>{}}
      let last
-     const sub=()=>{
-       const v=testRead(testTree(),r.path),text=JSON.stringify(v)
+     const sub=tree=>{
+       const v=testRead(tree,r.path),text=JSON.stringify(v)
        if(text!==last){last=text;cb(snap(v))}
      }
-     testBox.subs.add(sub);setTimeout(sub)
+     testBox.subs.add(sub)
+     testTree().then(t=>{if(testBox.subs.has(sub))sub(t)})
      return ()=>testBox.subs.delete(sub)
    },
    onDisconnect(r){return {remove:async()=>{testBox.leaving.set(r.path,r.path)}}}
@@ -3917,6 +3957,7 @@ function parsePose(uid,v,now){
    const p=JSON.parse(v.pose)
    if(![p.x,p.z,p.angle].every(Number.isFinite)||!Number.isInteger(p.skin)||p.skin<0||p.skin>5)return null
    if(Math.abs(p.x)>180||Math.abs(p.z)>110||Math.abs(p.angle)>10000)return null
+   p.y=Number.isFinite(p.y)?Math.max(0,Math.min(40,p.y)):0
    return {...p,seat:Number(v.slot.slice(1))}
  }catch{return null}
 }
@@ -3957,7 +3998,9 @@ function bindCloud(client,code,seat,settings){
      fastAt=performance.now();refreshPeers(cloudPeople(s),true)
    }
  })
-  listen(ref('blocks'),v=>{
+  s.stickers={}
+ listen(ref('stickers'),v=>{s.stickers=v||{};paintStickers();paintTray()})
+ listen(ref('blocks'),v=>{
    s.blocks=v||{};s.blocksReady=true
    if(joined&&team&&place==='team'&&!syncing&&!pending.length&&!changing&&teamRev(s,team)!==revision)queueMicrotask(syncRoom)
    if(place==='teams'&&city&&!city.local)liveCity()
@@ -3966,8 +4009,8 @@ function bindCloud(client,code,seat,settings){
  return s
 }
 function publishPose(s,data,force=false){
- const {place,team,x,z,angle,skin,walking,wave,reach,layout}=data
- const pose=JSON.stringify({place,team,x,z,angle,skin,walking,wave,reach,layout})
+ const {place,team,x,y,z,angle,skin,walking,wave,reach,layout}=data
+ const pose=JSON.stringify({place,team,x,y,z,angle,skin,walking,wave,reach,layout})
  if(!s.connected||!force&&pose===s.last&&Date.now()-s.stamp<4500)return
  s.last=pose;s.stamp=Date.now()
  return s.db.set(s.ref('people/'+s.uid),{at:s.db.serverTimestamp(),slot:'s'+s.seat,pose})
@@ -4062,10 +4105,13 @@ async function handleCloud(d){
    const target=ref('settings')
    const modeChange=d.modeChange
    const field=d.change||(modeChange?'mode':'groups')
-   if(!['mode','groups','zones'].includes(field))throw Error('교실 명령을 확인하세요.')
+   const fields=[].concat(field)
+   if(!fields.length||fields.some(f=>!['mode','groups','zones','activity'].includes(f)))throw Error('교실 명령을 확인하세요.')
    const result=await db.runTransaction(target,current=>{
      if(!current)return
-     return {...current,[field]:d.settings[field]}
+     const next={...current}
+     for(const f of fields)next[f]=d.settings[f]
+     return next
    },{applyLocally:false})
    if(!result.committed)throw Error('교실 상태가 바뀌었어요. 다시 확인해 주세요.')
    return {settings:result.snapshot.val()}
@@ -4142,6 +4188,18 @@ async function handleCloud(d){
    const rev=team?teamRev(s,team):0
    return {settings:s.settings,rev,people:cloudPeople(s),slots:Object.keys(s.plots),effects:scope?s.fx:undefined,cells:team&&d.rev!==rev?teamCells(s,team):null}
  }
+ if(action==='sticker'){
+   if(!seat)throw Error('학생만 스티커를 붙일 수 있어요.')
+   if(!['color','idea','zone'].includes(d.kind)||!/^t[1-3]\|-?[0-9]+,-?[0-9]+,-?[0-9]+$/.test(d.value))throw Error('스티커를 다시 골라 주세요.')
+   if(d.value.startsWith(s.settings?.groups?.['s'+seat]+'|'))throw Error('우리 모둠 구역 말고 다른 모둠 구역에 붙여요.')
+   await db.set(ref('stickers/s'+seat+'/'+d.kind),d.value)
+   return {}
+ }
+ if(action==='clearStickers'){
+   if(seat)throw Error('선생님만 지울 수 있어요.')
+   await db.remove(ref('stickers'))
+   return {}
+ }
  throw Error('교실 명령을 확인하세요.')
 }
 </script>
@@ -4150,7 +4208,7 @@ const lan=document.body.dataset.lan==='yes'
 const staticEdition=document.body.dataset.solo==='yes'||location.protocol==='file:'
 const seatNumbers=Array.from({length:15},(_,i)=>i+1)
 function defaultLesson(){
- return {mode:'build',groups:Object.fromEntries(seatNumbers.map(n=>['s'+n,'t'+Math.ceil(n/5)])),zones:{t1:'home',t2:'shop',t3:'park'}}
+ return {mode:'build',groups:Object.fromEntries(seatNumbers.map(n=>['s'+n,'t'+Math.ceil(n/5)])),zones:{t1:'home',t2:'shop',t3:'park'},activity:'none'}
 }
 function zoneOf(n){
  const z=lesson.zones?.['t'+n]
@@ -4168,7 +4226,9 @@ function applyLesson(next){
  if(!next?.groups)return
  const previous=lesson.mode
  const zonesBefore=JSON.stringify(lesson.zones||null)
+ const activityBefore=lesson.activity||'none'
  lesson=next
+ if((next.activity||'none')!==activityBefore&&room)setTimeout(()=>onActivity(activityBefore))
  if(JSON.stringify(next.zones||null)!==zonesBefore&&(place==='team'||place==='teams')){
    makeTerrain();classStatus();draw()
    if(room?.seat&&place==='team')note('우리 모둠은 '+zoneOf(team).icon+' '+zoneOf(team).name+'이에요.')
@@ -4213,6 +4273,7 @@ function paintLesson(){
      if(before!==el)squad.insertBefore(el,before||null)
    }
  }
+ for(const b of document.querySelectorAll('#activityPick [data-act]'))b.classList.toggle('on',b.dataset.act===(lesson.activity||'none')&&b.dataset.act!=='none')
  for(const b of document.querySelectorAll('#zonePick [data-zone]')){
    const mine=zoneOf(Number(b.dataset.for))===zoneInfo[b.dataset.zone]
    b.classList.toggle('on',mine)
@@ -4226,6 +4287,10 @@ function controls(teacher){
  '<section id="roster">'+[1,2,3].map(i=>'<div><b>'+i+'모둠</b><div id="squad'+i+'" class="squad">'+seatNumbers.filter(n=>teamFor(n)===i).map(n=>'<span id="pupil'+n+'"></span>').join('')+'</div></div>').join('')+
  '<small>초록색은 접속 중인 번호예요.</small></section>'+
  '<section id="zonePick"><b>모둠별 구역 배정</b>'+[1,2,3].map(i=>'<div class="zoneRow"><span>'+i+'모둠</span>'+zoneKeys.map(z=>'<button data-zone="'+z+'" data-for="'+i+'">'+zoneInfo[z].icon+' '+zoneInfo[z].short+'</button>').join('')+'</div>').join('')+'<small>모둠끼리 의논한 구역을 눌러 주세요. 다른 모둠이 고른 구역을 누르면 두 모둠이 서로 바뀌어요.</small></section>'+
+ '<section id="activityPick"><b>함께하는 놀이</b>'+
+ '<div class="zoneRow"><span>🎤 도슨트 투어</span>'+[1,2,3].map(i=>'<button data-act="guide'+i+'">'+zoneOf(i).icon+' '+i+'모둠 해설</button>').join('')+'</div>'+
+ '<div class="zoneRow"><span>🎨 감상 스티커</span><button data-act="stickers">스티커 시작</button><button data-act="results">결과 발표</button><button id="clearStickers">스티커 지우기</button></div>'+
+ '<button class="full" data-act="none">놀이 끝내기</button><small>놀이를 누르면 자동으로 탐험 시간이 되고 모두 우리 도시로 모여요.</small></section>'+
  '<button class="primary full" id="timeSwitch"></button>'+
  '<details><summary>두 학생의 모둠 바꾸기</summary><div class="joinLine"><select aria-label="첫 번째 학생" id="swapA">'+options+'</select><select aria-label="두 번째 학생" id="swapB">'+options+'</select></div><button id="swap" class="full">두 번호 맞바꾸기</button><small>모둠 작품은 그 자리에 남아요.</small></details>'
 }
@@ -4237,8 +4302,9 @@ function bindLesson(on){
  $('swapB').value='6'
  $('invite').onclick=showInvite
  async function control(next){
-   const change=next.mode!==lesson.mode?'mode':JSON.stringify(next.zones)!==JSON.stringify(lesson.zones)?'zones':'groups'
-   const result=await classCall('control',{settings:next,modeChange:change==='mode',change})
+   const change=['mode','groups','zones','activity'].filter(k=>JSON.stringify(next[k]??null)!==JSON.stringify(lesson[k]??null))
+   if(!change.length)return
+   const result=await classCall('control',{settings:next,modeChange:change.includes('mode'),change})
    applyLesson(result.settings)
    $('classError').textContent='반 전체에 반영했어요.'
  }
@@ -4251,7 +4317,16 @@ function bindLesson(on){
    zones[other]=zones['t'+n];zones['t'+n]=want
    return control({...lesson,zones})
  })
- on('timeSwitch',()=>control({...lesson,mode:lesson.mode==='build'?'tour':'build'}))
+ on('timeSwitch',()=>control({...lesson,mode:lesson.mode==='build'?'tour':'build',activity:lesson.mode==='build'?(lesson.activity||'none'):'none'}))
+ for(const b of document.querySelectorAll('#activityPick [data-act]'))b.onclick=()=>runTask(()=>{
+   const act=b.dataset.act
+   return control({...lesson,activity:act,mode:act==='none'?lesson.mode:'tour'})
+ })
+ on('clearStickers',async()=>{
+   if(!confirm('붙은 감상 스티커를 모두 지울까요?'))return
+   await classCall('clearStickers')
+   $('classError').textContent='스티커를 모두 지웠어요.'
+ })
  on('swap',()=>{
    const a='s'+$('swapA').value,b='s'+$('swapB').value
    const groups={...lesson.groups}
@@ -4427,11 +4502,12 @@ function refreshPeers(list=peers,fast=false){
    follow(actor,p,performance.now(),fast)
    if(!walking)actor.visible=true
    actor.userData.shirt.material.color.set(styles[p.skin])
+   flagFor(actor,!!guideTeam()&&teamFor(p.seat)===guideTeam())
  }
  for(const actor of [...group.children])if(!wanted.has(actor.userData.seat))removeAvatar(actor)
 }
 function syncPayload(){
- return {team,place,rev:revision,walking:walking&&!city?.local,x:person.x,z:person.z,angle:hero.rotation.y,skin:currentSkin,...gesturePacket()}
+ return {team,place,rev:revision,walking:walking&&!city?.local,x:person.x,y:Math.round(foot*100)/100,z:person.z,angle:hero.rotation.y,skin:currentSkin,...gesturePacket()}
 }
 async function syncRoom(){
  if(!room||syncing||changing||!joined)return
@@ -4550,6 +4626,7 @@ function switchPlace(next,map,layout=null,number=0){
    $('walk').onclick()
    travel(Math.max(0,city.plots.findIndex(p=>!city.local&&p.n===(place==='teams'?teamFor(room?.seat):room?.seat))))
  }else if(city)note('학생들이 짓는 모습이 바로바로 보여요. 탐험하기로 걸어 볼 수도 있어요.')
+ paintBanner();paintStickers()
 }
 // 세 구역을 합친 도시를 Firebase 변경에 맞춰 다시 그려요. 걷는 중에는 조금 더 천천히 갱신해요.
 let liveTimer=0
@@ -4565,6 +4642,7 @@ function liveCity(){
    city=layout
    world=layout.cells
    rebuild()
+   paintStickers()
  },walking?2500:800)
 }
 async function switchTo(next,num=0){
@@ -4598,7 +4676,7 @@ async function enter(auth){
  peers=[];slots=[];roomMessage=''
  if(auth.seat){
    await switchTo('team',teamFor(auth.seat))
-   note(lesson.mode==='tour'?'지금은 탐험 시간이에요.':'우리 모둠은 '+zoneOf(team).icon+' '+zoneOf(team).name+'이에요.')
+   note(lesson.mode==='tour'?'지금은 탐험 시간이에요.':'우리 모둠은 '+zoneOf(team).icon+' '+zoneOf(team).name+'이에요. 탐험하기를 누르면 캐릭터로 걸으며 지어요.')
  }
  else{
    const state=await classCall('sync',syncPayload())
@@ -4606,6 +4684,8 @@ async function enter(auth){
    classStatus()
    classMenu()
  }
+ paintBanner()
+ if((lesson.activity||'none')!=='none')setTimeout(()=>onActivity('none'),300)
 }
 function report(error){
  const msg=error.name==='TypeError'||error.name==='TimeoutError'?'연결 상태를 확인한 뒤 다시 시도하세요.':error instanceof SyntaxError||!error.message||error.message.startsWith('invalid cell')?'꿈마을에서 저장한 파일과 크기를 확인해 주세요.':error.message
@@ -4762,7 +4842,8 @@ function classMenu(){
    await enter(credentials(code,Number($('testSeat').value)))
  }))
  on('testReset',async()=>{
-   try{localStorage.removeItem('dream6test');localStorage.removeItem('dream6testRoom')}catch{}
+   await testReset()
+   try{localStorage.removeItem('dream6testRoom')}catch{}
    $('classError').textContent='테스트 기록을 지웠어요.'
  })
  on('practice',tryObjects)
@@ -4921,7 +5002,7 @@ function follow(actor,p,time,fast){
  const r=actor.userData
  const dist=Math.hypot(actor.position.x-p.x,actor.position.z-p.z)
  if(!r.goal||!walking||dist>(fast?3.8:10)||time-r.seen>2300){
-   actor.position.set(p.x,.01,p.z)
+   actor.position.set(p.x,(p.y||0)+.01,p.z)
    actor.rotation.y=p.angle
    r.pace=0
  }
@@ -4945,8 +5026,8 @@ function animateFriends(time,dt){
    const f=clamp((time-r.since)/r.duration,0,1)
    const x=r.origin.x+(p.x-r.origin.x)*f,z=r.origin.z+(p.z-r.origin.z)*f
    const distance=Math.hypot(x-actor.position.x,z-actor.position.z)
-   actor.position.set(x,.01,z)
-   actor.visible=Math.hypot(x-person.x,z-person.z)>.37
+   actor.position.set(x,actor.position.y+((p.y||0)+.01-actor.position.y)*Math.min(1,dt*10),z)
+   actor.visible=Math.hypot(x-person.x,z-person.z)>.37||Math.abs((p.y||0)-foot)>1
    if(!actor.visible)continue
    pose(actor,time,dt,distance,p.angle,p.angle)
    if(distance>.001||r.pace||time-r.wave<1650||time-r.reach<650||Math.abs(turnDelta(actor.rotation.y,p.angle))>.006)active=true
@@ -4960,7 +5041,7 @@ function travel(i){
  $('modal').close()
  if(!walking)$('walk').onclick()
  const [x,z]=road(i)
- person.set(x,1.48,z)
+ person.set(x,1.48,z);foot=0;vy=0
  heading=0;tilt=-.27;resetMotion()
  resetStick();draw();note(district(city.plots[i])+' 입구')
 }
@@ -5375,8 +5456,9 @@ function draw(){
  camera.fov=walking?70:31
  camera.near=walking?.045:Math.max(.15,extent()*1.8/zoom)
  hero.visible=walking&&thirdPerson
+ document.body.classList.toggle('walkbuild',walking&&!city&&!readOnly())
  if(walking){
-   hero.position.set(person.x,.01,person.z)
+   hero.position.set(person.x,foot+.01,person.z)
    camera.position.copy(person)
    camera.rotation.set(thirdPerson?Math.min(.14,tilt):tilt,heading,0,'YXZ')
    if(thirdPerson)cameraDistance()
@@ -5387,6 +5469,7 @@ function draw(){
    camera.setViewOffset(w,h,0,readOnly()?0:Math.min(w<690?46:76,h*.115),w,h)
  }
  camera.updateProjectionMatrix()
+ if(window.stickerMarks)for(const m of stickerMarks.children)m.scale.copy(m.userData.base).multiplyScalar(walking?1:Math.min(5,2.2*extent()/Math.max(1,zoom/2)))
  stars.position.copy(camera.position)
  showAction()
  renderer.render(scene,camera)
@@ -5699,6 +5782,12 @@ function tap(px,py){
  clearDraft()
  const point=target(px,py)
  marker.visible=false
+ if(walking&&point){
+   if(Math.hypot(point.x-person.x,point.z-person.z)>7.5){draw();return note('조금 더 가까이 가서 지어요.')}
+   const [w,d]=selected==='지우개'?[1,1]:footprint(selected,rotation)
+   if(selected!=='지우개'&&point.y>=0&&Math.abs(point.x-person.x)<w/2+.3&&Math.abs(point.z-person.z)<d/2+.3&&point.y<=Math.floor(foot)+1&&point.y+tall(selected)>foot)return note('내가 서 있는 자리에는 놓을 수 없어요.')
+   hero.userData.reach=performance.now()
+ }
  if(!point&&mode==='single'&&selected!=='지우개'){
    const [w,d]=footprint(selected,rotation)
    if(w*d>1){draw();return note('가로 '+w+'칸, 세로 '+d+'칸이 비어 있는 곳에 놓아 주세요.')}
@@ -5771,8 +5860,9 @@ function pan(dx,dy){
 }
 view.onpointerup=e=>{
  clearTimeout(holdTimer)
- if(stroke)finishStroke()
- else if(walking&&!moved&&points.has(e.pointerId)&&e.button===0)touchObject(e.clientX,e.clientY)
+ if(stickerKind&&!moved&&points.has(e.pointerId)&&e.button===0)stickerTap(e.clientX,e.clientY)
+ else if(stroke)finishStroke()
+ else if(walking&&!moved&&points.has(e.pointerId)&&e.button===0)(!city&&!readOnly()?tap:touchObject)(e.clientX,e.clientY)
  else if(points.has(e.pointerId)&&!moved&&!walking&&e.button===0)tap(e.clientX,e.clientY)
  holding=false
  points.delete(e.pointerId)
@@ -5800,19 +5890,27 @@ window.onblur=()=>{resetStick();velocityX=velocityZ=0}
 window.onkeydown=e=>{
  if(!walking||$('modal').open)return
  if(e.code==='KeyH'&&!e.repeat)greet()
+ if(e.code==='Space'){jumpAsk=true;e.preventDefault()}
  if(e.code==='KeyE'&&!e.repeat)activate(nearest)
  keys.add(e.key.toLowerCase())
 }
 $('wave').onclick=greet
+{const j=document.createElement('button');j.id='jump';j.textContent='⤴ 점프';j.onpointerdown=e=>{e.preventDefault();jumpAsk=true};document.body.append(j)}
 $('useObject').onclick=()=>activate(nearest)
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 
+// 6.3 마인크래프트처럼: 한 칸 높이는 저절로 올라가고, 점프하면 두 칸까지 올라가요.
+let foot=0,vy=0,jumpAsk=false
+function solidCell(x,y,z){return y>=0&&obstacle(used[key(x,y,z)])}
 function pass(x,z){
- for(let y=0;y<2;y++){
-   const id=used[key(Math.round(x),y,Math.round(z))]
-   if(obstacle(id))return false
- }
- return true
+ const cx=Math.round(x),cz=Math.round(z),base=Math.floor(foot+.05)
+ if(!solidCell(cx,base,cz))return !solidCell(cx,base+1,cz)
+ return !solidCell(cx,base+1,cz)&&!solidCell(cx,base+2,cz)
+}
+function groundAt(x,z){
+ const cx=Math.round(x),cz=Math.round(z)
+ for(let y=Math.floor(foot+.05);y>=0;y--)if(solidCell(cx,y,cz))return y+1
+ return 0
 }
 let animation,velocityX=0,velocityZ=0,facing=0,idleFrame=0
 function resetMotion(){
@@ -5846,7 +5944,17 @@ function frame(time){
    if(pass(person.x,nz))person.z=nz
    else velocityZ=0
  }
- const dx=person.x-oldX,dz=person.z-oldZ,dist=Math.hypot(dx,dz)
+ const ground=groundAt(person.x,person.z),oldFoot=foot
+ if(jumpAsk&&!paused&&Math.abs(foot-ground)<.03)vy=7.3
+ jumpAsk=false
+ if(vy>0&&solidCell(Math.round(person.x),Math.floor(foot+1.95),Math.round(person.z)))vy=0
+ if(vy>0||foot>ground+.001){
+   vy-=23*dt
+   foot+=vy*dt
+   if(foot<=ground){foot=ground;vy=0}
+ }else if(foot<ground)foot=Math.min(ground,foot+dt*9)
+ person.y=foot+1.48
+ const dx=person.x-oldX,dz=person.z-oldZ,dist=Math.hypot(dx,dz)+Math.abs(foot-oldFoot)*.01
  if(dist>.0001)facing=Math.atan2(-dx,-dz)
  else if(time-hero.userData.reach>510)facing=heading
  pose(hero,time,dt,dist,facing,heading)
@@ -5861,10 +5969,12 @@ $('walk').onclick=()=>{
  if(!walking){
    setMode('single')
    const spots=city?[road(0)]:[]
+   foot=0
    if(!city)for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++)if(pass(x,z))spots.push([x,z])
    const score=([x,z])=>(x-(team&&room?.seat?((room.seat-1)%5-2)*2:0))**2+(z-6)**2
    spots.sort((a,b)=>score(a)-score(b))
    if(!spots.length)return note('걸어 다닐 빈 땅을 남겨 주세요.')
+   foot=0;vy=0
    person.set(spots[0][0],1.48,spots[0][1])
    heading=0;tilt=-.29;resetMotion()
    last=performance.now()
@@ -5873,8 +5983,9 @@ $('walk').onclick=()=>{
  walking=!walking
  marker.visible=false
  document.body.classList.toggle('walking',walking)
- $('walk').innerHTML=svg(walking?'블록':'walk')+'<span>'+(walking?(city?'도시 보기':readOnly()?'모둠 보기':'건축으로'):'탐험하기')+'</span>'
+ $('walk').innerHTML=svg(walking?'블록':'walk')+'<span>'+(walking?(city?'도시 보기':readOnly()?'모둠 보기':'위에서 보기'):'탐험하기')+'</span>'
  resetStick();note();draw()
+ if(walking&&!city&&!readOnly())note('화면을 톡 누르면 그 자리에 지어요. 점프로 블록 위에 올라가요.')
  if(joined&&!changing)syncRoom()
 }
 function modal(title,html){
@@ -5890,6 +6001,8 @@ $('help').onclick=()=>modal('건축가의 첫걸음',
  '<p><b>만지고 놀기</b><br>탐험 중 물건 가까이에서 화면 속 물건이나 노란 버튼을 누르세요. 문과 상자를 열고, 조명과 분수를 켜고, 동물을 쓰다듬을 수 있어요. 컴퓨터에서는 E 키도 쓸 수 있어요. 우리 반 → 상호작용 연습 마당에서 먼저 해 보세요.</p>'+
  '<p><b>우리 반</b><br>선생님이 교실을 만들고, 학생은 교실 코드와 번호로 입장해요. QR로 입장하면 교실 코드가 자동으로 입력돼요. 처음에는 1~5번, 6~10번, 11~15번이 같은 모둠이에요. 선생님이 모둠마다 주거·상업·공공·공원·놀이 구역을 정해 줘요. 우리 모둠 구역(96×96칸)을 함께 실시간으로 지어요.</p>'+
  '<p><b>연결 도로</b><br>구역 네 변 가운데의 도로는 지울 수 없어요. 이 도로를 마을 안으로 이어 주면 세 구역이 하나의 도시로 이어져요.</p>'+
+ '<p><b>걸으며 짓기</b><br>탐험하기를 누르면 내 캐릭터로 돌아다니며 지어요. 가까운 곳(7칸 안)을 톡 누르면 놓이고, 지우개를 고르면 부서져요. 한 칸 높이는 저절로 올라가고 점프(스페이스)로 두 칸까지 올라가요.</p>'+
+ '<p><b>함께하는 놀이</b><br>도슨트 투어에서는 깃발을 단 모둠이 우리 구역을 소개해요. 감상 스티커 시간에는 위쪽의 스티커를 고르고 다른 모둠 구역의 마음에 드는 곳을 가까이에서 눌러요. 스티커는 종류마다 한 장이고 다시 붙이면 옮겨져요.</p>'+
  '<p><b>우리 도시 탐험</b><br>우리 반에서 우리 도시 탐험을 누르면 세 구역을 이어서 걸어요. 마을 지도로 다른 모둠 구역 입구에 바로 갈 수 있어요. 친구들이 짓는 모습도 바로 보여요.</p>'+
  '<p><b>마을 꾸미기</b><br>마을에서 동물, 놀이기구, 교통수단을 골라요. 큰 물건은 표시된 크기만큼 빈 곳이 필요해요. 오른쪽 달을 누르면 불빛이 켜져요.</p>'+
  '<p><b>벽과 지붕</b><br>빈 땅을 눌러 첫 블록을 놓아요. 위를 누르면 높아지고 옆면을 누르면 옆으로 길어져요. 32층까지 쌓을 수 있어요.</p>'+
@@ -5993,5 +6106,158 @@ rebuild()
 let savedNight=false
 try{savedNight=localStorage.getItem('dreamTownTime')==='night'}catch{}
 setNight(savedNight)
+</script>
+<script>
+// 6.3 함께하는 놀이: 도슨트 투어(guide1~3)와 감상 스티커(stickers → results)
+const stickerKinds={color:{icon:'🎨',name:'색이 멋져요'},idea:{icon:'💡',name:'아이디어 최고'},zone:{icon:'⭐',name:'구역에 딱 맞아요'}}
+var stickerMarks=new T.Group()
+scene.add(stickerMarks)
+let stickerKind=''
+const banner=document.createElement('div');banner.id='gameBanner';banner.setAttribute('role','status');document.body.append(banner)
+const tray=document.createElement('div');tray.id='stickerTray';tray.className='panel';tray.hidden=true;document.body.append(tray)
+function activity(){return room&&lesson.activity||'none'}
+function guideTeam(){const m=/^guide([1-3])$/.exec(activity());return m?Number(m[1]):0}
+function flagFor(actor,on){
+ let f=actor.userData.flag
+ if(on&&!f){f=actor.userData.flag=tag('🚩 해설','#d9482b');f.position.y=3.1;actor.add(f)}
+ if(f)f.visible=!!on
+}
+function paintBanner(){
+ const a=activity(),g=guideTeam(),me=room?.seat?teamFor(room.seat):0
+ let html=''
+ if(g)html=me===g?'🚩 우리 모둠 해설 차례예요!<small>친구들 앞에서 우리 구역을 소개해요. 걸어가며 안내하고 손 흔들기로 신호를 보내요.</small>'
+   :'🎤 '+zoneLabel(g)+' 해설 시간<small>'+(room?.seat?'🚩 깃발을 단 친구들을 따라가며 설명을 들어요.':'모두 '+g+'모둠 구역 입구로 모였어요.')+'</small>'
+ else if(a==='stickers')html='🎨 감상 스티커 시간<small>'+(room?.seat?'다른 모둠 구역을 걸으며 마음에 드는 곳에 스티커 3장을 붙여요.':'학생들이 붙이는 스티커가 바로 보여요.')+'</small>'
+ else if(a==='results')html='🏆 감상 스티커 결과 발표<small>'+(room?.seat?'선생님 화면을 함께 봐요.':'결과 창에서 보러 가기를 눌러요.')+'</small>'
+ banner.innerHTML=html
+ flagFor(hero,!!g&&me===g)
+ paintTray()
+}
+function myStickers(){return cloud.session?.stickers?.['s'+room?.seat]||{}}
+function paintTray(){
+ const show=!!(room?.seat&&joined&&activity()==='stickers'&&place==='teams'&&city&&!city.local)
+ tray.hidden=!show
+ document.body.classList.toggle('stickering',show)
+ if(!show){stickerKind='';return}
+ const mine=myStickers()
+ tray.innerHTML=''
+ for(const [k,v] of Object.entries(stickerKinds)){
+   const b=document.createElement('button')
+   b.innerHTML='<span style="font-size:25px;line-height:1.2">'+v.icon+'</span>'+v.name+'<small>'+(mine[k]?'✓ 붙였어요 · 옮기기':'아직 안 붙였어요')+'</small>'
+   b.classList.toggle('on',stickerKind===k)
+   b.onclick=()=>{
+     stickerKind=stickerKind===k?'':k
+     paintTray()
+     note(stickerKind?v.icon+' 붙일 건물이나 소품을 가까이에서 눌러요.':'스티커 고르기를 취소했어요.')
+   }
+   tray.append(b)
+ }
+}
+function stickerTap(px,py){
+ ray.setFromCamera({x:px/innerWidth*2-1,y:1-py/innerHeight*2},camera)
+ const hit=ray.intersectObjects(districts3D.children.filter(g=>g.visible),true)[0]
+ const id=hit?.object.userData.ids?.[hit.instanceId]
+ if(!id||!world[id])return note('건물이나 소품을 눌러 주세요.')
+ const [t]=world[id]
+ if(flat(t))return note('바닥 말고 건물이나 소품을 눌러 주세요.')
+ const [x,y,z]=coords(id)
+ if(walking&&Math.hypot(person.x-x,person.z-z)>14)return note('조금 더 가까이 가서 붙여요.')
+ const p=city?.plots.find(p=>Math.abs(x-p.x)<=city.pitch/2&&Math.abs(z-p.z)<=city.pitch/2)
+ if(!p)return
+ if(p.n===teamFor(room.seat))return note('우리 모둠 구역 말고 다른 모둠 구역에 붙여요.')
+ const kind=stickerKind
+ runTask(async()=>{
+   await classCall('sticker',{kind,value:'t'+p.n+'|'+key(x-p.x,y,z-p.z)})
+   stickerKind=''
+   hero.userData.reach=performance.now()
+   paintTray()
+   note(stickerKinds[kind].icon+' '+zoneOf(p.n).short+' 구역 '+t+'에 스티커를 붙였어요!')
+ })
+}
+// 가까운 스티커(4칸 안)는 한 건물로 묶어서 세요.
+function stickerClusters(){
+ const all=[]
+ for(const kinds of Object.values(cloud.session?.stickers||{}))for(const [k,v] of Object.entries(kinds||{})){
+   const m=/^t([1-3])\|(.+)$/.exec(String(v))
+   const p=m&&city?.plots.find(p=>p.n===Number(m[1]))
+   if(!p||!stickerKinds[k])continue
+   const [x,y,z]=coords(m[2]),id=key(x+p.x,y,z+p.z)
+   if(world[id])all.push({k,x:x+p.x,y,z:z+p.z,n:p.n,id})
+ }
+ const clusters=[]
+ for(const it of all){
+   let c=clusters.find(c=>c.n===it.n&&Math.hypot(c.x-it.x,c.z-it.z)<=4)
+   if(!c){c={n:it.n,x:it.x,z:it.z,top:0,total:0,counts:{color:0,idea:0,zone:0},names:{}};clusters.push(c)}
+   c.counts[it.k]++;c.total++
+   const t=world[it.id][0]
+   c.top=Math.max(c.top,it.y+tall(t))
+   c.names[t]=(c.names[t]||0)+1
+ }
+ for(const c of clusters)c.name=Object.entries(c.names).sort((a,b)=>b[1]-a[1])[0][0]
+ return clusters
+}
+function paintStickers(){
+ for(const m of [...stickerMarks.children])removeAvatar(m)
+ const a=activity()
+ if((a==='stickers'||a==='results')&&place==='teams'&&city&&!city.local){
+   for(const c of stickerClusters()){
+     const text=Object.entries(stickerKinds).filter(([k])=>c.counts[k]).map(([k,v])=>v.icon+c.counts[k]).join(' ')
+     const m=tag(text,'#6b3fc9')
+     m.position.set(c.x,c.top+1.8,c.z)
+     m.scale.multiplyScalar(1.6+Math.min(c.total,8)*.18)
+     m.userData.base=m.scale.clone()
+     stickerMarks.add(m)
+   }
+ }
+ draw()
+}
+function showResults(){
+ const clusters=stickerClusters()
+ const total=clusters.reduce((a,c)=>a+c.total,0)
+ let html='<p>모두 <b>'+total+'장</b>의 스티커가 붙었어요. 버튼을 누르면 그곳으로 가서 볼 수 있어요.</p>'
+ for(const [k,v] of Object.entries(stickerKinds)){
+   const best=clusters.filter(c=>c.counts[k]).sort((a,b)=>b.counts[k]-a.counts[k]).slice(0,3)
+   html+='<h3>'+v.icon+' '+v.name+'</h3>'+(best.length?best.map((c,i)=>'<button class="full resultRow" data-c="'+clusters.indexOf(c)+'">'+['🥇','🥈','🥉'][i]+' '+zoneLabel(c.n)+' · '+c.name+' 쪽 · '+c.counts[k]+'장 › 보러 가기</button>').join(''):'<p>아직 없어요.</p>')
+ }
+ html+='<h3>모둠 구역별 받은 스티커</h3><p>'+[1,2,3].map(n=>zoneOf(n).icon+' '+n+'모둠 '+clusters.filter(c=>c.n===n).reduce((a,c)=>a+c.total,0)+'장').join('　')+'</p>'
+ modal('감상 스티커 결과',html)
+ for(const b of document.querySelectorAll('.resultRow'))b.onclick=()=>{
+   const c=clusters[Number(b.dataset.c)]
+   $('modal').close()
+   if(walking)$('walk').onclick()
+   focus.set(c.x,0,c.z);zoom=16;yaw=.48;pitch=.62
+   draw()
+ }
+}
+let activityTries=0
+function onActivity(previous){
+ paintBanner()
+ if(!room||!joined)return
+ const a=activity(),g=guideTeam()
+ activityTries=0
+ const go=async()=>{
+   if((g||a==='stickers'||a==='results')&&place!=='teams')await switchTo('teams')
+   if(g&&city){
+     const i=city.plots.findIndex(p=>p.n===g),p=city.plots[i]
+     if(room.seat){
+       travel(i)
+       if(teamFor(room.seat)===g){person.z-=7;heading=Math.PI;resetMotion();draw()}
+       note(teamFor(room.seat)===g?'친구들이 앞에 모였어요. 우리 구역을 소개해 주세요!':'🚩 깃발 친구들의 해설을 들어요.')
+     }else{
+       if(walking)$('walk').onclick()
+       focus.set(p.x,0,p.z+18);zoom=Math.max(zoom,3.2);yaw=.48;pitch=.7;draw()
+     }
+   }
+   if(!room.seat&&a!=='results')$('modal').close()
+   if(a==='stickers'&&room.seat)note('스티커를 고르고 다른 모둠 구역의 마음에 드는 곳을 눌러요.')
+   if(a==='results'&&!room.seat)showResults()
+   paintBanner();paintStickers();refreshPeers()
+ }
+ const attempt=()=>{
+   if(changing||pending.length){if(++activityTries<25)setTimeout(attempt,400);return}
+   runTask(go)
+ }
+ attempt()
+}
 </script>
 </body></html>
