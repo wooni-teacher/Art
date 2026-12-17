@@ -6459,7 +6459,7 @@ function paintZ(){
      html='🧟 남은 시간 '+zClock(g.start+g.dur*1000-zNow())+' · 생존자 '+c.h.length+'명 · 좀비 '+c.z+'명<small>'+me+wait+(g.ring?' 보라색 자기장 안으로 들어가요.':'')+'</small>'
    }else if(st==='over')html='⏱️ 시간 끝! 결과를 모으는 중이에요.'
    else{
-     const w=g.end.winners||[]
+     const w=Object.values(g.end.winners??{})
      html=w.length?'🏆 생존자 승리!<small>끝까지 살아남은 친구: '+w.map(n=>n+'번').join(', ')+'</small>':'🧟 좀비 승리!<small>모두 좀비가 됐어요.</small>'
    }
  }
