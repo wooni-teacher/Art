@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>꿈마을 건축소 6.4</title>
+<title>꿈마을 건축소 6.5</title>
 <style>
 :root{--ink:#203949;--green:#14755d;--paper:#fffef7;--rim:2px solid var(--ink);--tray:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -332,13 +332,22 @@ body.walkbuild #note{bottom:180px}
 body.walkbuild #jump{bottom:216px}
 @media(max-width:630px){body.walking.walkbuild #tray{display:flex}}
 @media(max-width:740px),(max-height:600px){#jump{left:160px;bottom:60px;min-height:48px;font-size:14px}body.walkbuild #jump{bottom:206px}}
+#activityPick select{flex:1;min-width:0;min-height:42px;border:2px solid #cbd6d2;border-radius:12px;font:inherit;font-size:13px;background:white;padding:0 4px}
+#activityPick label{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;white-space:nowrap}
+#zDanger{position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 160px 40px #e0303099;display:none;align-items:center;justify-content:center}
+#zDanger b{background:#c42727e6;color:white;border-radius:20px;padding:14px 26px;font-size:24px;margin-top:-180px}
+#zDanger.on{display:flex}
+#sprint{display:none;position:fixed;z-index:3;left:270px;bottom:52px;min-width:96px;min-height:58px;background:#ffd2a8;font-size:16px}
+body.zrun #sprint{display:flex}
+#sprint.wait{opacity:.55}
+@media(max-width:740px),(max-height:600px){#sprint{left:246px;bottom:60px;min-height:48px;font-size:14px}}
 #testArea{background:#eef3fb;border-radius:14px;padding:4px 12px;margin:8px 0}
 #testArea .joinLine{margin:6px 0}
 </style>
 </head>
 <body data-solo="yes">
 <canvas id="view" aria-label="3D 마을 작업 공간"></canvas>
-<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.4</em></b><small id="status">내 마을</small></div></header>
+<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.5</em></b><small id="status">내 마을</small></div></header>
 <div id="classDock"><button id="classBtn"><span id="classLabel">우리 반</span><span id="classState"></span></button><button id="travel">마을 지도</button></div>
 <button hidden id="useObject"></button>
 <button id="wave">손 흔들기</button>
@@ -3837,6 +3846,7 @@ async function testStore(bucket,value){
 }
 function testClean(v){
  if(v===null||typeof v!=='object')return v??null
+ if(Array.isArray(v)){const arr=v.map(testClean).filter(x=>x!==null);return arr.length?arr:null}
  const out={}
  for(const [k,x] of Object.entries(v)){const c=testClean(x);if(c!==null)out[k]=c}
  return Object.keys(out).length?out:null
@@ -4045,8 +4055,8 @@ function bindCloud(client,code,seat,settings){
  return s
 }
 function publishPose(s,data,force=false){
- const {place,team,x,y,z,angle,skin,walking,wave,reach,layout}=data
- const pose=JSON.stringify({place,team,x,y,z,angle,skin,walking,wave,reach,layout})
+ const {place,team,x,y,z,angle,skin,walking,wave,reach,layout,zb,zr}=data
+ const pose=JSON.stringify({place,team,x,y,z,angle,skin,walking,wave,reach,layout,zb,zr})
  if(!s.connected||!force&&pose===s.last&&Date.now()-s.stamp<4500)return
  s.last=pose;s.stamp=Date.now()
  return s.db.set(s.ref('people/'+s.uid),{at:s.db.serverTimestamp(),slot:'s'+s.seat,pose})
@@ -4142,7 +4152,7 @@ async function handleCloud(d){
    const modeChange=d.modeChange
    const field=d.change||(modeChange?'mode':'groups')
    const fields=[].concat(field)
-   if(!fields.length||fields.some(f=>!['mode','groups','zones','activity'].includes(f)))throw Error('교실 명령을 확인하세요.')
+   if(!fields.length||fields.some(f=>!['mode','groups','zones','activity','zombie'].includes(f)))throw Error('교실 명령을 확인하세요.')
    const result=await db.runTransaction(target,current=>{
      if(!current)return
      const next={...current}
@@ -4263,8 +4273,10 @@ function applyLesson(next){
  const previous=lesson.mode
  const zonesBefore=JSON.stringify(lesson.zones||null)
  const activityBefore=lesson.activity||'none'
+ const zombieBefore=JSON.stringify(lesson.zombie??null)
  lesson=next
  if((next.activity||'none')!==activityBefore&&room)setTimeout(()=>onActivity(activityBefore))
+ if(JSON.stringify(next.zombie??null)!==zombieBefore&&room)setTimeout(zChanged)
  if(JSON.stringify(next.zones||null)!==zonesBefore&&(place==='team'||place==='teams')){
    makeTerrain();classStatus();draw()
    if(room?.seat&&place==='team')note('우리 모둠은 '+zoneOf(team).icon+' '+zoneOf(team).name+'이에요.')
@@ -4326,6 +4338,8 @@ function controls(teacher){
  '<section id="activityPick"><b>함께하는 놀이</b>'+
  '<div class="zoneRow"><span>🎤 도슨트 투어</span>'+[1,2,3].map(i=>'<button data-act="guide'+i+'">'+zoneOf(i).icon+' '+i+'모둠 해설</button>').join('')+'</div>'+
  '<div class="zoneRow"><span>🎨 감상 스티커</span><button data-act="stickers">스티커 시작</button><button data-act="results">결과 발표</button><button id="clearStickers">스티커 지우기</button></div>'+
+ '<div class="zoneRow"><span>🧟 좀비 술래잡기</span><select id="zArea" aria-label="놀이 범위"><option value="all">도시 전체</option>'+[1,2,3].map(i=>'<option value="'+i+'">'+zoneOf(i).icon+' '+i+'모둠 구역</option>').join('')+'</select><select id="zFirst" aria-label="처음 좀비 수">'+[1,2,3,4].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>처음 좀비 '+n+'명</option>').join('')+'</select><select id="zDur" aria-label="시간">'+[[120,'2분'],[180,'3분'],[240,'4분'],[300,'5분']].map(([v,t])=>'<option value="'+v+'"'+(v===180?' selected':'')+'>'+t+'</option>').join('')+'</select><label><input type="checkbox" id="zRing" checked> 자기장</label></div>'+
+ '<div class="zoneRow"><span></span><button id="zStart">🧟 좀비 시작</button><button id="zStop">좀비 끝내기</button></div>'+
  '<button class="full" data-act="none">놀이 끝내기</button><small>놀이를 누르면 자동으로 탐험 시간이 되고 모두 우리 도시로 모여요.</small></section>'+
  '<button class="primary full" id="timeSwitch"></button>'+
  '<details><summary>두 학생의 모둠 바꾸기</summary><div class="joinLine"><select aria-label="첫 번째 학생" id="swapA">'+options+'</select><select aria-label="두 번째 학생" id="swapB">'+options+'</select></div><button id="swap" class="full">두 번호 맞바꾸기</button><small>모둠 작품은 그 자리에 남아요.</small></details>'
@@ -4338,7 +4352,7 @@ function bindLesson(on){
  $('swapB').value='6'
  $('invite').onclick=showInvite
  async function control(next){
-   const change=['mode','groups','zones','activity'].filter(k=>JSON.stringify(next[k]??null)!==JSON.stringify(lesson[k]??null))
+   const change=['mode','groups','zones','activity','zombie'].filter(k=>JSON.stringify(next[k]??null)!==JSON.stringify(lesson[k]??null))
    if(!change.length)return
    const result=await classCall('control',{settings:next,modeChange:change.includes('mode'),change})
    applyLesson(result.settings)
@@ -4353,10 +4367,19 @@ function bindLesson(on){
    zones[other]=zones['t'+n];zones['t'+n]=want
    return control({...lesson,zones})
  })
- on('timeSwitch',()=>control({...lesson,mode:lesson.mode==='build'?'tour':'build',activity:lesson.mode==='build'?(lesson.activity||'none'):'none'}))
+ on('timeSwitch',()=>control({...lesson,mode:lesson.mode==='build'?'tour':'build',activity:lesson.mode==='build'?(lesson.activity||'none'):'none',zombie:lesson.mode==='build'?(lesson.zombie??null):null}))
+ on('zStart',()=>{
+   const students=[...new Set(peers.filter(p=>p.seat).map(p=>p.seat))]
+   if(students.length<2)throw Error('학생이 2명 이상 들어와야 시작할 수 있어요.')
+   for(let i=students.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[students[i],students[j]]=[students[j],students[i]]}
+   const first=students.slice(0,Math.min(Number($('zFirst').value),students.length-1)).sort((a,b)=>a-b)
+   const g={round:'r'+Date.now().toString(36),start:zNow()+4000,dur:Number($('zDur').value),area:$('zArea').value,first,ring:$('zRing').checked}
+   return control({...lesson,mode:'tour',activity:'none',zombie:g})
+ })
+ on('zStop',()=>control({...lesson,zombie:null}))
  for(const b of document.querySelectorAll('#activityPick [data-act]'))b.onclick=()=>runTask(()=>{
    const act=b.dataset.act
-   return control({...lesson,activity:act,mode:act==='none'?lesson.mode:'tour'})
+   return control({...lesson,activity:act,mode:act==='none'?lesson.mode:'tour',zombie:null})
  })
  on('clearStickers',async()=>{
    if(!confirm('붙은 감상 스티커를 모두 지울까요?'))return
@@ -4539,11 +4562,12 @@ function refreshPeers(list=peers,fast=false){
    if(!walking)actor.visible=true
    actor.userData.shirt.material.color.set(styles[p.skin])
    flagFor(actor,!!guideTeam()&&teamFor(p.seat)===guideTeam())
+   zombieLook(actor,zIsZombie(p.seat,p),p.skin)
  }
  for(const actor of [...group.children])if(!wanted.has(actor.userData.seat))removeAvatar(actor)
 }
 function syncPayload(){
- return {team,place,rev:revision,walking:walking&&!city?.local,x:person.x,y:Math.round(foot*100)/100,z:person.z,angle:hero.rotation.y,skin:currentSkin,...gesturePacket()}
+ return {team,place,rev:revision,walking:walking&&!city?.local,x:person.x,y:Math.round(foot*100)/100,z:person.z,zb:typeof zMe!=='undefined'&&zMe?1:0,zr:typeof zRound!=='undefined'?zRound:'',angle:hero.rotation.y,skin:currentSkin,...gesturePacket()}
 }
 async function syncRoom(){
  if(!room||syncing||changing||!joined)return
@@ -5954,6 +5978,7 @@ window.onkeydown=e=>{
  if(!walking||$('modal').open)return
  if(e.code==='KeyH'&&!e.repeat)greet()
  if(e.code==='Space'){jumpAsk=true;e.preventDefault()}
+ if(e.key==='Shift'&&!e.repeat&&typeof zSprint==='function')zSprint()
  if(e.code==='KeyE'&&!e.repeat)activate(nearest)
  keys.add(e.key.toLowerCase())
 }
@@ -5992,7 +6017,7 @@ function frame(time){
  const animated=animateObjects(time)
  const paused=$('modal').open
  const strength=Math.hypot(x,z)
- const speed=(city?6:3.8)/Math.max(1,strength)
+ const speed=(city?6:3.8)*(typeof zSpeed==='function'?zSpeed():1)/Math.max(1,strength)
  const response=1-Math.exp(-dt*(strength?16:26))
  velocityX+=((x*Math.cos(heading)+z*Math.sin(heading))*speed-velocityX)*response
  velocityZ+=((z*Math.cos(heading)-x*Math.sin(heading))*speed-velocityZ)*response
@@ -6064,6 +6089,7 @@ $('help').onclick=()=>modal('건축가의 첫걸음',
  '<p><b>우리 반</b><br>선생님이 교실을 만들고, 학생은 교실 코드와 번호로 입장해요. QR로 입장하면 교실 코드가 자동으로 입력돼요. 처음에는 1~5번, 6~10번, 11~15번이 같은 모둠이에요. 선생님이 모둠마다 주거·상업·공공·공원·놀이 구역을 정해 줘요. 우리 모둠 구역(96×96칸)을 함께 실시간으로 지어요.</p>'+
  '<p><b>연결 도로</b><br>구역 네 변 가운데의 도로는 지울 수 없어요. 이 도로를 마을 안으로 이어 주면 세 구역이 하나의 도시로 이어져요.</p>'+
  '<p><b>걸으며 짓기</b><br>탐험하기를 누르면 내 캐릭터로 돌아다니며 지어요. 가까운 곳(7칸 안)을 톡 누르면 놓이고, 지우개를 고르면 부서져요. 한 칸 높이는 저절로 올라가고 점프(스페이스)로 두 칸까지 올라가요.</p>'+
+ '<p><b>좀비 술래잡기</b><br>처음 좀비 몇 명이 생존자를 쫓아요. 좀비에게 닿으면 좀비 팀이 돼요. 보라색 자기장이 점점 줄어드니 안쪽에 있어야 해요. 밖에 5초 넘게 있으면 좀비가 돼요. 💨 달리기(Shift)로 잠깐 빨라질 수 있어요.</p>'+
  '<p><b>함께하는 놀이</b><br>도슨트 투어에서는 깃발을 단 모둠이 우리 구역을 소개해요. 감상 스티커 시간에는 위쪽의 스티커를 고르고 다른 모둠 구역의 마음에 드는 곳을 가까이에서 눌러요. 스티커는 종류마다 한 장이고 다시 붙이면 옮겨져요.</p>'+
  '<p><b>우리 도시 탐험</b><br>우리 반에서 우리 도시 탐험을 누르면 세 구역을 이어서 걸어요. 마을 지도로 다른 모둠 구역 입구에 바로 갈 수 있어요. 친구들이 짓는 모습도 바로 보여요.</p>'+
  '<p><b>마을 꾸미기</b><br>마을에서 동물, 놀이기구, 교통수단을 골라요. 큰 물건은 표시된 크기만큼 빈 곳이 필요해요. 오른쪽 달을 누르면 불빛이 켜져요.</p>'+
@@ -6185,6 +6211,7 @@ function flagFor(actor,on){
  if(f)f.visible=!!on
 }
 function paintBanner(){
+ if(zGame()){paintZ();paintTray();return}
  const a=activity(),g=guideTeam(),me=room?.seat?teamFor(room.seat):0
  let html=''
  if(g)html=me===g?'🚩 우리 모둠 해설 차례예요!<small>친구들 앞에서 우리 구역을 소개해요. 걸어가며 안내하고 손 흔들기로 신호를 보내요.</small>'
@@ -6317,6 +6344,207 @@ function onActivity(previous){
  }
  const attempt=()=>{
    if(changing||pending.length){if(++activityTries<25)setTimeout(attempt,400);return}
+   runTask(go)
+ }
+ attempt()
+}
+</script>
+<script>
+// 6.5 좀비 술래잡기: 잡히면 좀비 팀이 되고, 자기장이 점점 줄어들어요.
+// 판 정보는 선생님이 settings.zombie에 쓰고, 좀비인지 아닌지는 각자 위치 자료(pose)의 zb·zr로 알려요.
+let zMe=false,zRound='',zOutside=0,zTickAt=performance.now(),zSprintUntil=0,zSprintReady=0,zSpawned='',zEnding='',zLastHtml='',zLastDraw=0
+const zWall=new T.Mesh(new T.CylinderGeometry(1,1,1,96,1,true),new T.MeshBasicMaterial({color:'#7b5cff',transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false}))
+zWall.visible=false;scene.add(zWall)
+const zEdge=new T.Mesh(new T.CylinderGeometry(1,1,1,96,1,true),new T.MeshBasicMaterial({color:'#b9a8ff',transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}))
+zEdge.visible=false;scene.add(zEdge)
+const zDanger=document.createElement('div');zDanger.id='zDanger';zDanger.innerHTML='<b></b>';document.body.append(zDanger)
+const zRun=document.createElement('button');zRun.id='sprint';zRun.textContent='💨 달리기';zRun.onpointerdown=e=>{e.preventDefault();zSprint()};document.body.append(zRun)
+function zGame(){
+ const g=room&&lesson.zombie
+ if(!g||!g.round)return null
+ if(!Array.isArray(g.first))g.first=Object.values(g.first||{}).map(Number)
+ return g
+}
+function zNow(){return Date.now()+(cloud.session?.offset||0)}
+function zState(){
+ const g=zGame()
+ if(!g)return 'off'
+ if(g.end)return 'end'
+ const t=zNow()
+ return t<g.start?'ready':t<g.start+g.dur*1000?'play':'over'
+}
+function zArea(){
+ const g=zGame()
+ if(!g||!city||city.local)return null
+ const ps=g.area==='all'?city.plots:city.plots.filter(p=>p.n===Number(g.area))
+ if(!ps.length)return null
+ const h=(Number(ps[0].size)||TEAM)/2
+ const minX=Math.min(...ps.map(p=>p.x))-h,maxX=Math.max(...ps.map(p=>p.x))+h,minZ=Math.min(...ps.map(p=>p.z))-h,maxZ=Math.max(...ps.map(p=>p.z))+h
+ return {minX,maxX,minZ,maxZ,cx:(minX+maxX)/2,cz:(minZ+maxZ)/2}
+}
+function zRadius(){
+ const g=zGame(),a=zArea()
+ if(!g||!a||!g.ring)return Infinity
+ const r0=Math.hypot(a.maxX-a.minX,a.maxZ-a.minZ)/2,rEnd=6
+ const f=clamp((zNow()-g.start)/(g.dur*1000),0,1)
+ return r0+(rEnd-r0)*clamp((f-.2)/.65,0,1)
+}
+function zIsZombie(seat,p){
+ const g=zGame()
+ if(!g)return false
+ if(seat===room?.seat)return zMe
+ return g.first.includes(seat)||!!(p&&p.zb&&p.zr===g.round)
+}
+function zCounts(){
+ const seen=new Map()
+ for(const p of peers)if(p.seat)seen.set(p.seat,p)
+ let z=0
+ const h=[]
+ for(const [seat,p] of seen){if(zIsZombie(seat,p))z++;else h.push(seat)}
+ return {z,h:h.sort((a,b)=>a-b)}
+}
+function zSpeed(){
+ const st=zState()
+ if(st==='off'||st==='end'||!room?.seat)return 1
+ if(st==='ready')return 0
+ const g=zGame()
+ if(zMe)return zNow()<g.start+5000?0:Math.max(1.1,1.2-.015*Math.max(0,zCounts().z-3))
+ return performance.now()<zSprintUntil?1.45:1
+}
+function zSprint(){
+ if(zState()!=='play'||zMe||!room?.seat)return
+ const now=performance.now()
+ if(now<zSprintReady)return note('조금 뒤에 다시 달릴 수 있어요.')
+ zSprintUntil=now+2000;zSprintReady=now+8000
+ note('💨 전력 질주!')
+}
+function zombieLook(actor,on,skin){
+ const r=actor.userData
+ r.zombie=!!on
+ if(!r.faces){r.faces=[];actor.traverse(o=>{if(o.isMesh&&o.material?.color?.getHexString?.()==='ffd1a0')r.faces.push(o)})}
+ for(const f of r.faces)f.material.color.set(on?'#9fd47a':'#ffd1a0')
+ r.shirt.material.color.set(on?'#4f9a3a':styles[skin??currentSkin])
+ let t=r.ztag
+ if(on&&!t){t=r.ztag=tag('🧟 좀비','#3d7d2c');t.position.y=3.1;actor.add(t)}
+ if(t)t.visible=!!on
+}
+function zInfect(why){
+ if(zMe)return
+ zMe=true;zOutside=0
+ remember('dz'+zRound,'1')
+ zombieLook(hero,true)
+ note('🧟 '+why+' 이제 좀비 팀이에요. 생존자를 잡아요!')
+ fastAt=-Infinity
+ sendMotion()
+}
+async function zEnd(c){
+ const g=zGame()
+ if(!g||g.end||zEnding===g.round)return
+ zEnding=g.round
+ try{
+   const next={...lesson,zombie:{...g,end:{at:zNow(),winners:c.h}}}
+   const result=await classCall('control',{settings:next,change:['zombie']})
+   applyLesson(result.settings)
+ }catch{zEnding=''}
+}
+function zClock(ms){const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function paintZ(){
+ const g=zGame(),st=zState()
+ let html=''
+ if(g){
+   const c=zCounts(),me=room?.seat?(zMe?'🧟 나는 좀비! 생존자를 잡아요.':'🏃 나는 생존자! 좀비를 피해 도망쳐요.'):'선생님은 위에서 지켜봐요.'
+   if(st==='ready')html='🧟 좀비 술래잡기 곧 시작! '+zClock(g.start-zNow())+'<small>'+me+(zMe?' 좀비는 5초 늦게 출발해요.':'')+'</small>'
+   else if(st==='play'){
+     const wait=zMe&&zNow()<g.start+5000?' · '+Math.ceil((g.start+5000-zNow())/1000)+'초 뒤 출발':''
+     html='🧟 남은 시간 '+zClock(g.start+g.dur*1000-zNow())+' · 생존자 '+c.h.length+'명 · 좀비 '+c.z+'명<small>'+me+wait+(g.ring?' 보라색 자기장 안으로 들어가요.':'')+'</small>'
+   }else if(st==='over')html='⏱️ 시간 끝! 결과를 모으는 중이에요.'
+   else{
+     const w=g.end.winners||[]
+     html=w.length?'🏆 생존자 승리!<small>끝까지 살아남은 친구: '+w.map(n=>n+'번').join(', ')+'</small>':'🧟 좀비 승리!<small>모두 좀비가 됐어요.</small>'
+   }
+ }
+ if(html!==zLastHtml){banner.innerHTML=html;zLastHtml=html}
+ const running=!!g&&(st==='ready'||st==='play')
+ document.body.classList.toggle('zrun',running&&!!room?.seat&&!zMe&&walking)
+ const left=zSprintReady-performance.now()
+ zRun.classList.toggle('wait',left>0)
+ zRun.textContent=performance.now()<zSprintUntil?'💨 달리는 중':left>0?'💨 '+Math.ceil(left/1000)+'초':'💨 달리기'
+ zombieLook(hero,!!g&&zMe)
+}
+function zTick(){
+ const g=zGame(),st=zState(),tickNow=performance.now(),dt=Math.min(1.5,(tickNow-zTickAt)/1000)
+ zTickAt=tickNow
+ if(!g){
+   if(zRound){zRound='';zMe=false;zOutside=0;zombieLook(hero,false);zLastHtml='';paintBanner();refreshPeers()}
+   zWall.visible=zEdge.visible=false;zDanger.classList.remove('on')
+   return
+ }
+ if(g.round!==zRound){
+   zRound=g.round;zOutside=0;zEnding=''
+   zMe=g.first.includes(room?.seat)||recall('dz'+g.round)==='1'
+   refreshPeers()
+ }
+ const a=zArea(),r=zRadius(),live=(st==='ready'||st==='play'||st==='over')&&place==='teams'&&!!a
+ const ringOn=live&&g.ring&&Number.isFinite(r)
+ zWall.visible=zEdge.visible=ringOn
+ if(ringOn){
+   zWall.position.set(a.cx,7,a.cz);zWall.scale.set(r,14,r)
+   zEdge.position.set(a.cx,.25,a.cz);zEdge.scale.set(r,.5,r)
+ }
+ let danger=0
+ if(room?.seat&&place==='teams'&&walking&&st==='play'&&!zMe){
+   for(const actor of peerGroup.children){
+     if(actor.userData.zombie&&Math.hypot(actor.position.x-person.x,actor.position.z-person.z)<1.3&&Math.abs(actor.position.y-foot)<1.6){zInfect('좀비에게 잡혔어요!');break}
+   }
+   if(!zMe&&ringOn&&Math.hypot(person.x-a.cx,person.z-a.cz)>r){
+     zOutside+=dt
+     danger=Math.max(0,5-zOutside)
+     if(zOutside>=5)zInfect('자기장 밖에 5초 넘게 있었어요.')
+   }else zOutside=Math.max(0,zOutside-dt*3)
+ }else zOutside=0
+ zDanger.classList.toggle('on',danger>0)
+ if(danger>0)zDanger.firstChild.textContent='⚠️ 자기장 밖이에요! '+Math.ceil(danger)+'초 안에 안으로!'
+ if(room&&!room.seat&&!g.end&&(st==='over'||st==='play'&&zNow()>g.start+3000)){
+   const c=zCounts()
+   if(st==='over'||c.h.length===0&&c.z>0)zEnd(c)
+ }
+ paintZ()
+ if(ringOn&&performance.now()-zLastDraw>150){zLastDraw=performance.now();draw()}
+}
+setInterval(zTick,100)
+let zTries=0
+function zChanged(){
+ zTick()
+ paintBanner()
+ const g=zGame()
+ if(!g||g.end||!room||!joined)return
+ zTries=0
+ const go=async()=>{
+   if(place!=='teams')await switchTo('teams')
+   const a=zArea()
+   if(!a)return
+   if(!room.seat){
+     if(walking)$('walk').onclick()
+     focus.set(a.cx,0,a.cz);zoom=g.area==='all'?1.2:3;yaw=.48;pitch=.75;draw()
+     return
+   }
+   if(!walking)$('walk').onclick()
+   if(zSpawned===g.round)return
+   zSpawned=g.round
+   for(let i=0;i<300;i++){
+     let x,z
+     if(zMe){x=Math.round(a.cx+Math.random()*6-3);z=Math.round(a.cz+Math.random()*6-3)}
+     else{
+       x=Math.round(a.minX+6+Math.random()*(a.maxX-a.minX-12));z=Math.round(a.minZ+6+Math.random()*(a.maxZ-a.minZ-12))
+       if(Math.hypot(x-a.cx,z-a.cz)<14)continue
+     }
+     foot=0
+     if(pass(x,z)&&groundAt(x,z)===0){person.set(x,1.48,z);foot=0;vy=0;heading=Math.random()*6.28;resetMotion();draw();break}
+   }
+   note(zMe?'🧟 나는 좀비예요! 5초 뒤에 출발해요.':'🏃 나는 생존자예요! 💨 달리기 버튼(Shift)으로 잠깐 빨라져요.')
+ }
+ const attempt=()=>{
+   if(changing||pending.length){if(++zTries<25)setTimeout(attempt,400);return}
    runTask(go)
  }
  attempt()
