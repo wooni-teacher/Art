@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>꿈마을 건축소 7.0</title>
+<title>꿈마을 건축소 7.1</title>
 <style>
 :root{--ink:#203949;--green:#14755d;--paper:#fffef7;--rim:2px solid var(--ink);--tray:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -472,7 +472,7 @@ body.framing #view{cursor:crosshair}
 </head>
 <body data-solo="yes">
 <canvas id="view" aria-label="3D 마을 작업 공간"></canvas>
-<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>7.0</em></b><small id="status">내 마을</small></div></header>
+<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>7.1</em></b><small id="status">내 마을</small></div></header>
 <div id="classDock"><button id="classBtn"><span id="classLabel">우리 반</span><span id="classState"></span></button><button id="travel">마을 지도</button></div>
 <button hidden id="useObject"></button>
 <button id="wave">손 흔들기</button>
@@ -6729,7 +6729,54 @@ const trayObserver = new ResizeObserver(() => {
 })
 trayObserver.observe($('tray'))
 
+function setupSeatReset(){
+ const s=cloud.session
+ if(!s||s.seat!==0||!joined||lan)return
+ const box=document.createElement('section')
+ box.style.cssText='border-top:1px solid #cbded7;margin-top:12px;padding-top:12px'
+ box.innerHTML='<b>학생 기기 연결</b><div class="joinLine"><select id="resetNumber" aria-label="초기화할 학생 번호"><option value="">번호 선택</option>'+seatNumbers.map(n=>'<option value="'+n+'">'+n+'번</option>').join('')+'</select><button id="resetDevice" disabled style="color:#973b28">기기 초기화</button></div><small role="status" id="resetResult">선택한 번호의 기기 연결만 해제해요. 작품은 그대로 남아요.</small>'
+ $('roster').append(box)
+ const pick=$('resetNumber'),button=$('resetDevice'),msg=$('resetResult')
+ pick.onchange=()=>{button.disabled=!pick.value;msg.textContent='작품과 모둠 배정은 그대로 남아요.'}
+ const active=()=>cloud.session===s&&joined&&room?.seat===0&&room.code===s.code&&s.connected&&!s.denied
+ async function clearMatching(ref,expected){
+   // Keep the current value cached while Firebase retries the conditional write.
+   const stop=s.db.onValue(ref,()=>{},()=>{})
+   try{
+     const value=(await s.db.get(ref)).val()
+     if(!active())throw Error()
+     if(value!==expected)return value==null
+     const result=await s.db.runTransaction(ref,v=>v===expected?null:undefined,{applyLocally:false})
+     return result.committed||result.snapshot.val()==null
+   }finally{stop()}
+ }
+ button.onclick=async()=>{
+   const n=Number(pick.value)
+   if(!seatNumbers.includes(n)||button.disabled)return
+   pick.disabled=button.disabled=true
+   const slot='s'+n,seatRef=s.ref('seats/'+slot)
+   try{
+     if(!active())throw Error()
+     msg.textContent='기기 연결을 확인하고 있어요…'
+     const uid=(await s.db.get(seatRef)).val()
+     if(!active()||!box.isConnected)throw Error()
+     if(uid==null){msg.textContent=n+'번은 이미 비어 있어요. 다시 입장해 주세요.';return}
+     if(typeof uid!=='string'||!/^[-_a-zA-Z0-9]+$/.test(uid))throw Error()
+     const online=peers.some(p=>p.seat===n)
+     if(!confirm(s.code+' 교실 · '+n+'번 기기 연결을 초기화할까요?\n'+(online?'현재 접속 중이에요. 저장하지 않은 변경은 사라질 수 있어요.\n':'')+'저장된 작품과 모둠 배정은 유지돼요.')){msg.textContent='초기화를 취소했어요.';return}
+     msg.textContent='연결을 해제하고 있어요…'
+     const userRef=s.ref('users/'+uid)
+     const linked=(await s.db.get(userRef)).val()
+     if(!active()||(await s.db.get(seatRef)).val()!==uid){msg.textContent='등록이 바뀌었어요. 번호를 다시 확인해 주세요.';return}
+     if(linked===slot)await clearMatching(userRef,slot)
+     if(!await clearMatching(seatRef,uid)){msg.textContent='다른 기기가 연결되어 초기화를 멈췄어요.';return}
+     msg.textContent=n+'번 기기 연결을 해제했어요. 같은 교실 코드로 다시 입장하세요.'
+   }catch{msg.textContent='초기화 여부를 확인하지 못했어요. 인터넷과 교사 권한을 확인하고 다시 시도하세요.'}
+   finally{pick.disabled=false;button.disabled=!pick.value}
+ }
+}
 function teacherMenu(){
+ setupSeatReset()
  const panel = $('classPanel')
  const tabs = document.createElement('div')
  tabs.className = 'teacherTabs'
