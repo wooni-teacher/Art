@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>꿈마을 건축소 7.1</title>
+<title>꿈마을 건축소 6.6</title>
 <style>
 :root{--ink:#203949;--green:#14755d;--paper:#fffef7;--rim:2px solid var(--ink);--tray:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -343,142 +343,17 @@ body.zrun #sprint{display:flex}
 @media(max-width:740px),(max-height:600px){#sprint{left:246px;bottom:60px;min-height:48px;font-size:14px}}
 #testArea{background:#eef3fb;border-radius:14px;padding:4px 12px;margin:8px 0}
 #testArea .joinLine{margin:6px 0}
-@font-face{font-family:RoundSmile;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimDunggeunmisoTTF-R.woff2') format('woff2');font-display:swap}
-@font-face{font-family:Pretendard;src:url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/Pretendard-Medium.woff2') format('woff2');font-weight:400 599;font-display:swap}
-@font-face{font-family:Pretendard;src:url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/Pretendard-Bold.woff2') format('woff2');font-weight:600 900;font-display:swap}
-:root{--ink:#293d46;--green:#217460;--paper:#fffcf5;--rim:1px solid #234f5544;--lift:0 2px 0 #234f5540,0 5px 14px #11404c1c;--round:RoundSmile,Pretendard,sans-serif}
-body{font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:500}
-button,.panel,dialog,#classBtn,#walk,.primary,#useObject,#practice{box-shadow:var(--lift)}
-button{font-weight:700;transition:background-color .15s,box-shadow .15s}
-button:focus-visible{outline:3px solid #7851cf;outline-offset:2px}
-button:active{box-shadow:none}
-header b,h2,#shelves button,#walk,#classLabel,#modes button,#dialogTop h2,.teacherTabs button,#zStart,#roundCard h2,#countIn{font-family:var(--round);font-weight:400;letter-spacing:0}
-header b{font-size:21px}
-header em{font:700 13px Pretendard,sans-serif;color:#287d70}
-#logo{width:42px;height:42px}
-#walk,.primary{background:#ffd166}
-#classBtn,#shelves button.on,#modes button.on{background:#236d60;color:white}
-#tray{background:#fffcf5fa;border-radius:23px}
-#items button,#catalog button{background:#eef3ee}
-#items button.on,#catalog button.on{background:#c7f3da;box-shadow:none;border-color:#287d70}
-#tabs button.on{border:0;background:#d5f4df}
-#tray #shelves button{padding:0 12px}
-#tools button,#zoom button{border-radius:15px}
-#note{font-weight:600;padding:7px 15px;font-size:13px}
-#studio{padding:0;width:46px}
-#studio svg{width:24px}
-#studioMenu{display:grid;gap:10px}
-#studioMenu label{display:flex;align-items:center;justify-content:space-between;padding:6px 8px}
-#studioMenu input,#zRing{width:20px;height:20px;accent-color:var(--green)}
-#studioMenu .actions{grid-template-columns:1fr 1fr}
-#studioMenu button{min-height:52px}
-#plateName{width:100%;min-height:48px;padding:10px;border:1px solid #90b6ab;border-radius:12px;font:inherit;margin-bottom:12px}
-#gallery{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
-#gallery figure{margin:0}
-#gallery img{width:100%;display:block;border-radius:14px;background:#a9deef;margin-bottom:6px}
-#gallery a{color:var(--green);font-weight:700}
-#gallery figcaption{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:14px}
-#gallery figcaption a{padding:8px}
-body:not(.walking):not(.readonly):not(.auto) #modes{top:auto;left:50%;bottom:calc(var(--trayTop,170px) + 8px);border-radius:17px}
-body:not(.walking):not(.readonly):not(.auto) #note{bottom:calc(var(--trayTop,170px) + 68px)}
-body:not(.walking):not(.readonly):not(.auto) #tones{top:auto;bottom:calc(var(--trayTop,170px) + 68px)}
-body:not(.auto):not(.walking):not(.readonly) #tones:not([hidden]) ~ #note{bottom:calc(var(--trayTop,170px) + 122px)}
-#modal{border:0;border-radius:23px;box-shadow:0 14px 60px #0c363e40}
-#modal::backdrop,#roundCard::backdrop{background:#092f3f70;backdrop-filter:blur(3px)}
-#modal:has(.teacherTabs){width:min(615px,96vw);max-height:94dvh}
-.teacherTabs{display:flex;gap:4px;padding:4px;background:#e6eee9;border-radius:15px;margin:10px 0}
-.teacherTabs button{flex:1;min-width:0;box-shadow:none;border:0;background:transparent;min-height:39px;padding:0 5px;white-space:nowrap}
-.teacherTabs button[aria-pressed=true]{background:#287d70;color:white;border-radius:12px}
-#classPanel [hidden],#photoBar[hidden],#countIn[hidden]{display:none!important}
-#classPanel:has(.teacherTabs) .roomHeading{margin:0;background:none;padding:0}
-#classPanel:has(.teacherTabs) #summary{margin:3px 0}
-#classPanel:has(.teacherTabs) .lessonBar{margin:5px 0}
-#activityPick{background:none;padding:0}
-#activityPick>.zoneRow{flex-wrap:wrap;margin:8px 0}
-#activityPick>.zoneRow>span{width:100%;font-size:15px}
-#activityPick .zoneRow:has(#zStart)>span,#activityPick>b{display:none}
-#activityPick .zoneRow button{flex:1;min-height:40px;word-break:keep-all}
-#activityPick .zoneRow:has(#zFirst){background:#eee9fb;padding:12px;border-radius:16px}
-#activityPick select{flex:1 1 100px;color:var(--ink);border:1px solid #cec6df}
-#activityPick #zStart{background:#6d49bc;color:white;font-size:17px}
-#classPanel #timeSwitch{background:#ffd166}
-#classPanel #zonePick .zoneRow button{min-width:0}
-#photoBar,#countIn{position:fixed;left:50%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;bottom:24px;white-space:nowrap}
-body.framing>:not(#view,#photoBar,dialog,script){display:none!important}
-body.framing #view{cursor:crosshair}
-#countIn{bottom:auto;top:37%;font:400 clamp(48px,10vw,96px) var(--round);color:#fff;text-shadow:0 4px 0 #503893,0 0 24px #462b82;pointer-events:none}
-#roundCard{width:min(390px,92vw);padding:30px 22px;text-align:center;border:0;overflow:hidden}
-#roundCard h2{font-size:32px;margin:10px 0;color:#226b56}
-#roundCard.zombie h2{color:#6944a8}
-#roundCard p{line-height:1.7;white-space:pre-line}
-#roundCard i{position:absolute;top:-12px;width:8px;height:13px;animation:fall 2.4s ease-in forwards;pointer-events:none}
-@keyframes fall{to{transform:translateY(430px) rotate(560deg)}}
-#roundIcon{font-size:47px}
-#gameBanner.urgent{background:#912f47;font-size:20px}
-#gameBanner.zombieRound{font-variant-numeric:tabular-nums}
-#gameBanner.zombieRound small:before{display:none}
-#zDanger{box-shadow:inset 0 0 105px 22px #7b46cbab}
-#zDanger b{background:#6842ab}
-@media(max-width:950px){
- #file span{display:none}
- header b{font-size:17px}
- #gameBanner.zombieRound{top:72px;max-width:94vw;font-size:14px;padding:8px 12px}
- .playingRound #classDock{top:155px;left:10px}
- .playingRound #classState{display:none}
- .playingRound #zoom{top:48%}
-}
-@media(max-width:740px){
- body:not(.readonly):not(.walking) #classDock{top:68px;left:9px}
- #studio{width:40px}
- #tray #shelves button{padding:0 6px}
- #modes button{min-height:35px}
- header b{font-size:15px}
- #logo{display:none}
- #note{font-size:12px}
- .auto #modes{top:119px}
- .auto #tones{top:170px}
- #activityPick .zoneRow button{font-size:13px;padding:4px}
-}
-@media(max-width:530px){
- nav{gap:4px;right:6px}
- nav button,#walk,#studio{min-width:36px;min-height:39px;padding:0 6px}
- header{left:5px;max-width:calc(100vw - 205px);padding:6px 8px}
- header small{overflow:hidden;white-space:nowrap;max-width:calc(100vw - 222px)}
- #help{min-width:38px}
- #studio{width:36px}
- #gameBanner.zombieRound{top:68px}
- .playingRound #classDock{top:154px}
- .walking #jump,.walking #sprint{bottom:58px;min-width:60px;padding:0 7px}
- .walking #jump{left:115px}
- .walking #sprint{left:190px}
- .walking #joy{width:90px;height:90px;left:12px}
- .walking #viewpoint,.walking #wave{bottom:114px}
- .walking #useObject{bottom:170px}
- body.walkbuild #viewpoint,body.walkbuild #wave{bottom:255px}
- body.walkbuild #useObject{bottom:310px}
-}
-@media(max-width:380px){header em{display:none}header b{font-size:13px}#walk{font-size:12px}}
-@media(max-height:540px) and (min-width:610px){
- body:not(.walking):not(.readonly):not(.auto) #modes,.auto #modes{top:10px;bottom:auto;left:48%}
- body:not(.walking):not(.readonly) #classDock{top:65px;left:9px}
- #modes button{font-size:12px;padding:0 5px}
- #modes button svg{display:none}
- #gameBanner.zombieRound{top:6px;max-width:48vw;font-size:13px}
- .playingRound #classDock{top:65px}
-}
-@media(prefers-reduced-motion:reduce){#roundCard i{display:none}button{transition:none}}
-
 </style>
 </head>
 <body data-solo="yes">
 <canvas id="view" aria-label="3D 마을 작업 공간"></canvas>
-<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>7.1</em></b><small id="status">내 마을</small></div></header>
+<header class="panel"><img id="logo" alt=""><div><b>꿈마을 건축소 <em>6.6</em></b><small id="status">내 마을</small></div></header>
 <div id="classDock"><button id="classBtn"><span id="classLabel">우리 반</span><span id="classState"></span></button><button id="travel">마을 지도</button></div>
 <button hidden id="useObject"></button>
 <button id="wave">손 흔들기</button>
 <button id="viewpoint">내 눈으로 보기</button>
 <input hidden type="file" multiple accept=".json" id="uploadPlots">
-<nav><button id="studio" aria-label="마을 작업실" title="작품 촬영 · 전시 · 이름표 · 소리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="file" aria-label="마을 관리" data-icon="folder"><span>마을 관리</span></button><button id="help" aria-label="도움말" data-icon="help"></button><button id="walk" data-icon="walk"><span>탐험하기</span></button></nav>
+<nav><button id="file" aria-label="마을 관리" data-icon="folder"><span>마을 관리</span></button><button id="help" aria-label="도움말" data-icon="help"></button><button id="walk" data-icon="walk"><span>탐험하기</span></button></nav>
 <aside id="tools"><button id="undo" data-icon="undo"><span>되돌리기</span></button><button id="redo" data-icon="redo"><span>다시</span></button><button id="erase" data-icon="erase"><span>지우개</span></button></aside>
 <aside id="zoom"><button id="time" aria-label="밤으로 전환"></button><button id="plus" aria-label="확대" data-icon="plus"></button><button id="minus" aria-label="축소" data-icon="minus"></button><button id="home" aria-label="전체 보기" data-icon="focus"><span>한눈에</span></button></aside>
 <section id="modes" class="panel" aria-label="건축 방식">
@@ -496,9 +371,6 @@ body.framing #view{cursor:crosshair}
 <section id="tray" class="panel"><div id="shelves"></div><div id="categories"><div id="tabs"></div></div><div id="row"><button id="prev" aria-label="이전 재료" data-icon="prev"></button><div id="items"></div><button id="next" aria-label="다음 재료" data-icon="next"></button></div></section>
 <div id="joy"><div id="knob"></div></div>
 <dialog id="modal"><div id="dialogTop"><h2 id="title"></h2><button id="close" aria-label="닫기" data-icon="close"></button></div><div id="content"></div></dialog>
-<div id="photoBar" class="panel" hidden><span id="frameHint"></span><button class="primary" id="shutter">사진 저장</button><button id="frameExit">돌아가기</button></div>
-<div id="countIn" hidden></div>
-<dialog id="roundCard" aria-labelledby="roundTitle"><div id="roundIcon"></div><h2 id="roundTitle"></h2><p id="roundText"></p><button class="primary" id="dismissRound">마을로 돌아가기</button></dialog>
 <input hidden id="upload" type="file" accept=".json">
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -4127,7 +3999,7 @@ function cloudStop(){
 }
 function parsePose(uid,v,now){
  try{
-   if(!v||v.at<now-15500||!/^s([0-9]|1[0-5])$/.test(v.slot))return null
+   if(!v||v.at<now-15500||!/^s([0-9]|1[0-8])$/.test(v.slot))return null
    const p=JSON.parse(v.pose)
    if(![p.x,p.z,p.angle].every(Number.isFinite)||!Number.isInteger(p.skin)||p.skin<0||p.skin>5)return null
    if(Math.abs(p.x)>180||Math.abs(p.z)>110||Math.abs(p.angle)>10000)return null
@@ -4165,15 +4037,6 @@ function bindCloud(client,code,seat,settings){
    if(online){s.last=null;db.onDisconnect(own).remove().catch(()=>{})}
  })
  s.blocks={}
- s.labels={}
- for(const n of [1,2,3]){
-   listen(ref('fx/t'+n),snap=>{
-     const labels=readLabels(snap)
-     if(same(labels,s.labels[n]))return
-     s.labels[n]=labels
-     if(joined){refreshNames();draw()}
-   })
- }
  listen(ref('settings'),v=>{if(v){s.settings=v;if(joined&&room?.code===code)applyLesson(v)}})
  listen(ref('people'),v=>{
    s.people=v||{}
@@ -4330,10 +4193,7 @@ async function handleCloud(d){
      done.push([c,sub])
    }
    const removed={}
-   for(const [id,old] of d.patch)if(old){
-     removed[id]=null
-     removed[labelKey(id)]=null
-   }
+   for(const [id,old] of d.patch)if(old)removed[id]=null
    if(Object.keys(removed).length)db.update(ref('fx/t'+team),removed).catch(()=>{})
    return {rev:teamRev(s,team),cells:teamCells(s,team)}
  }
@@ -4392,9 +4252,10 @@ async function handleCloud(d){
 <script>const schoolURL='https://wooni-teacher.github.io/Art/'
 const lan=document.body.dataset.lan==='yes'
 const staticEdition=document.body.dataset.solo==='yes'||location.protocol==='file:'
-const seatNumbers=Array.from({length:15},(_,i)=>i+1)
+const SEATS=18,PER_TEAM=6
+const seatNumbers=Array.from({length:SEATS},(_,i)=>i+1)
 function defaultLesson(){
- return {mode:'build',groups:Object.fromEntries(seatNumbers.map(n=>['s'+n,'t'+Math.ceil(n/5)])),zones:{t1:'home',t2:'shop',t3:'park'},activity:'none'}
+ return {mode:'build',groups:Object.fromEntries(seatNumbers.map(n=>['s'+n,'t'+Math.ceil(n/PER_TEAM)])),zones:{t1:'home',t2:'shop',t3:'park'},activity:'none'}
 }
 function zoneOf(n){
  const z=lesson.zones?.['t'+n]
@@ -4406,7 +4267,7 @@ function zoneCard(n){
  return '<div class="zoneCard" style="border-color:'+z.color+';color:'+z.color+'"><b>'+n+'모둠 · '+z.icon+' '+z.name+'</b><ul style="color:#203949">'+z.ideas.map(i=>'<li>'+i+'</li>').join('')+'<li>네 변 가운데의 연결 도로를 마을 안으로 이어 주세요.</li></ul></div>'
 }
 let lesson=defaultLesson(),addresses=[],invitedCode='',qrConfig=false,reassigning=false
-function teamFor(n){return Number(lesson.groups['s'+n]?.slice(1))||Math.ceil(n/5)}
+function teamFor(n){return Number(lesson.groups['s'+n]?.slice(1))||(n>15?(n-16)%3+1:Math.ceil(n/(lesson.groups.s15?5:PER_TEAM)))}
 function frozen(){return !!(room&&team&&lesson.mode==='tour')}
 function applyLesson(next){
  if(!next?.groups)return
@@ -4514,7 +4375,7 @@ function bindLesson(on){
    for(let i=students.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[students[i],students[j]]=[students[j],students[i]]}
    const first=students.slice(0,Math.min(Number($('zFirst').value),students.length-1)).sort((a,b)=>a-b)
    const g={round:'r'+Date.now().toString(36),start:zNow()+4000,dur:Number($('zDur').value),area:$('zArea').value,first,ring:$('zRing').checked}
-   return control({...lesson,mode:'tour',activity:'none',zombie:g}).then(()=>{if($('zStart'))$('modal').close()})
+   return control({...lesson,mode:'tour',activity:'none',zombie:g})
  })
  on('zStop',()=>control({...lesson,zombie:null}))
  for(const b of document.querySelectorAll('#activityPick [data-act]'))b.onclick=()=>runTask(()=>{
@@ -4793,7 +4654,6 @@ function assemble(plots,local=false){
  return {width,depth,pitch,plots:districts,cells,local}
 }
 function switchPlace(next,map,layout=null,number=0){
- leaveFrame()
  track++
  fastAt=-Infinity
  if(walking)$('walk').onclick()
@@ -4954,19 +4814,19 @@ function classMenu(){
  '<details><summary>8자리 코드로 교실 불러오기</summary><div class="joinLine"><input id="roomCode" maxlength="8" placeholder="교실 코드 8자리" aria-label="교실 코드"><button id="resume">교실 열기</button></div></details>':
  '<p>'+(cloud.config?'온라인 교실 · ':'')+'선생님이 알려 준 코드와 자기 번호로 입장해요.</p>'+
  '<div class="joinLine"><input id="roomCode" maxlength="8" placeholder="교실 코드 8자리" aria-label="교실 코드"><select id="seat" aria-label="학생 번호">'+
- Array.from({length:15},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'번</option>').join('')+'</select></div>'+
+ seatNumbers.map(n=>'<option value="'+n+'">'+n+'번</option>').join('')+'</select></div>'+
  '<button class="primary full" id="join">모둠 입장</button>'
  const info=room?'<div class="roomHeading"><b>'+(cloud.config?.test?'테스트 ':'')+room.code+'</b><span>'+(teacher?'선생님':room.seat+'번 · '+teamFor(room.seat)+'모둠')+'</span></div>'+
  '<p id="summary">학생 '+peers.filter(p=>p.seat).length+'명 접속 중</p>'+
  (teacher?'':zoneCard(teamFor(room.seat)))+
  controls(teacher)+
- (teacher?'<h3 id="districtTitle">모둠 구역 보기</h3><div class="actions" id="districtButtons">'+[1,2,3].map(i=>'<button data-team="'+i+'">'+zoneOf(i).icon+' '+i+'모둠 보기</button>').join('')+'</div><button class="primary full" id="teams">우리 도시 실시간 보기</button>':
+ (teacher?'<h3>모둠 구역 보기</h3><div class="actions">'+[1,2,3].map(i=>'<button data-team="'+i+'">'+zoneOf(i).icon+' '+i+'모둠 보기</button>').join('')+'</div><button class="primary full" id="teams">우리 도시 실시간 보기</button>':
  '<div class="actions"><button class="primary" id="group">모둠 건축</button><button id="teams">우리 도시 탐험</button></div>')+
  '<button id="exitRoom" class="full">교실 나가기</button>':''
  const setup=room||lan||qrConfig?'':registered?'<details><summary>교사용 기기 관리</summary><small>공용 기기라면 사용 후 등록을 해제하세요. 다른 기기와 교실은 유지됩니다.</small><button id="firebaseSetup" class="full">선생님 다시 등록</button><button id="unregister" class="full">이 기기 등록 해제</button></details>':'<button id="firebaseSetup" class="full">'+(recall('teacherReady6')?'선생님 다시 등록':'선생님 등록')+'</button>'
  modal('우리 반 건축소','<section id="classPanel">'+(room?info:online?start:'<p>학생은 선생님의 QR로 입장해요. 선생님은 아래에서 온라인 교실을 준비하세요.</p>')+setup+
  '<p id="classError" role="status"></p><h3>이 기기에서 체험하기</h3>'+
- (room?'':'<details id="testArea"><summary>🧪 테스트 교실 · Firebase 없이 연습</summary><small>이 브라우저의 탭 여러 개로 선생님과 학생을 흉내 내요. 한 탭에서 선생님으로 열고, 새 탭에서 같은 주소를 열어 학생 번호로 들어가세요. 기록은 이 기기에만 남아요.</small><button class="full" id="testTeacher">선생님으로 테스트 교실 열기</button><div class="joinLine"><select id="testSeat" aria-label="테스트 학생 번호">'+seatNumbers.map(n=>'<option value="'+n+'">'+n+'번 ('+Math.ceil(n/5)+'모둠)</option>').join('')+'</select><button id="testStudent">학생으로 입장</button></div><button class="full" id="testReset">테스트 기록 지우기</button></details>')+
+ (room?'':'<details id="testArea"><summary>🧪 테스트 교실 · Firebase 없이 연습</summary><small>이 브라우저의 탭 여러 개로 선생님과 학생을 흉내 내요. 한 탭에서 선생님으로 열고, 새 탭에서 같은 주소를 열어 학생 번호로 들어가세요. 기록은 이 기기에만 남아요.</small><button class="full" id="testTeacher">선생님으로 테스트 교실 열기</button><div class="joinLine"><select id="testSeat" aria-label="테스트 학생 번호">'+seatNumbers.map(n=>'<option value="'+n+'">'+n+'번 ('+teamFor(n)+'모둠)</option>').join('')+'</select><button id="testStudent">학생으로 입장</button></div><button class="full" id="testReset">테스트 기록 지우기</button></details>')+
  '<button id="practice" class="full">상호작용 연습 마당</button><button class="full" id="demo">예시 도시 체험 · 마을 15개</button><button class="full" id="merge">마을 파일 1~15개 열기</button>'+
  (city?'<button class="full" id="backHome">내 마을로 돌아가기</button>':'')+
  '<h3>내 캐릭터 옷 색</h3><div id="shirts"></div></section>')
@@ -4980,7 +4840,6 @@ function classMenu(){
  }
  function on(id,fn){if($(id))$(id).onclick=()=>runTask(fn)}
  bindLesson(on)
- if(teacher)teacherMenu()
  if($('firebaseSetup'))$('firebaseSetup').onclick=onlineSetup
  if($('roomCode')){
    $('roomCode').value=invitedCode||last
@@ -5665,17 +5524,12 @@ function draw(){
    camera.rotation.set(thirdPerson?Math.min(.14,tilt):tilt,heading,0,'YXZ')
    if(thirdPerson)cameraDistance()
  }else{
-   const framing=document.body.classList.contains('framing')
-   const margin=readOnly()||framing?180:h<510?155:h<=600?227:307
-   const d=Math.max(86*h/w,67*h/Math.max(160,h-margin))*extent()/zoom
+   const d=Math.max(86*h/w,67*h/Math.max(160,h-(h<510?151:h<=600?192:220)))*extent()/zoom
    camera.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(focus)
    camera.lookAt(focus)
-   camera.setViewOffset(w,h,0,readOnly()||framing?0:Math.min(w<690?58:97,h*.14),w,h)
+   camera.setViewOffset(w,h,0,readOnly()?0:Math.min(w<690?46:76,h*.115),w,h)
  }
  camera.updateProjectionMatrix()
- if(window.studioReady)for(const m of nameTags.children){
-   m.scale.copy(m.userData.base).multiplyScalar(walking?1.1:clamp(2.2*extent()/zoom,1,6))
- }
  if(window.stickerMarks)for(const m of stickerMarks.children)m.scale.copy(m.userData.base).multiplyScalar(walking?1:Math.min(5,2.2*extent()/Math.max(1,zoom/2)))
  stars.position.copy(camera.position)
  showAction()
@@ -5701,7 +5555,6 @@ function indexMap(map,half){
  return index
 }
 function rebuild(){
- if(window.studioReady)refreshNames()
  marker.visible=false
  used=indexMap(world)
  for(const id of switches.keys())if(!same(parts.get(id)?.source,world[id])){switches.delete(id);outgoing.delete(id)}
@@ -5727,13 +5580,11 @@ function rebuild(){
 function change(next){
  resetPlan()
  if(readOnly())return
- if(window.studioReady)chime(selected==='지우개'?220:550)
  if(team)return sendEdit(next)
  past.push(world)
  if(past.length>60)past.shift()
  future=[]
  world=next
- pruneNames()
  rebuild()
 }
 function historyMove(from,to){
@@ -5968,7 +5819,7 @@ function target(px,py){
  return {id:key(...pos),x:pos[0],y:pos[1],z:pos[2]}
 }
 function preview(x,y){
- if(readOnly()||document.body.classList.contains('framing'))return
+ if(readOnly())return
  if(mode==='auto'||stroke)return
  const point=target(x,y)
  marker.visible=!!point
@@ -6025,7 +5876,6 @@ view.onpointerdown=e=>{
  startX=e.clientX;startY=e.clientY
  clearTimeout(holdTimer)
  holding=false
- if(document.body.classList.contains('framing'))return
  if(moved){stroke=null;clearDraft();draw()}
  if(!readOnly()&&!walking&&!moved&&mode==='stroke'&&e.button===0){
    marker.visible=false
@@ -6072,9 +5922,7 @@ function pan(dx,dy){
 }
 view.onpointerup=e=>{
  clearTimeout(holdTimer)
- if(document.body.classList.contains('framing')){
-   if(choosingName&&!moved&&points.has(e.pointerId))editName(e.clientX,e.clientY)
- }else if(stickerKind&&!moved&&points.has(e.pointerId)&&e.button===0)stickerTap(e.clientX,e.clientY)
+ if(stickerKind&&!moved&&points.has(e.pointerId)&&e.button===0)stickerTap(e.clientX,e.clientY)
  else if(stroke)finishStroke()
  else if(walking&&!moved&&points.has(e.pointerId)&&e.button===0)(!city&&!readOnly()?tap:touchObject)(e.clientX,e.clientY)
  else if(points.has(e.pointerId)&&!moved&&!walking&&e.button===0)tap(e.clientX,e.clientY)
@@ -6121,8 +5969,6 @@ function panLoop(){
  requestAnimationFrame(step)
 }
 window.onkeydown=e=>{
- if($('roundCard').open)return
- if(e.key==='Escape'&&document.body.classList.contains('framing')){leaveFrame();return}
  if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName||''))return
  if(!walking&&!$('modal').open&&panKeys[e.key.toLowerCase()]){
    e.preventDefault()
@@ -6188,7 +6034,7 @@ function frame(time){
    else velocityZ=0
  }
  const ground=groundAt(person.x,person.z),oldFoot=foot
- if(jumpAsk&&!paused&&Math.abs(foot-ground)<.03){vy=7.3;chime(740)}
+ if(jumpAsk&&!paused&&Math.abs(foot-ground)<.03)vy=7.3
  jumpAsk=false
  if(vy>0&&solidCell(Math.round(person.x),Math.floor(foot+1.95),Math.round(person.z)))vy=0
  if(vy>0||foot>ground+.001){
@@ -6240,9 +6086,8 @@ function modal(title,html){
 }
 $('close').onclick=()=>$('modal').close()
 $('help').onclick=()=>modal('건축가의 첫걸음',
- '<p><b>마을 작업실</b><br>카메라 버튼에서 사진을 저장하고 전시회를 열어요. 건축 중에는 이름표를 달고, 원하는 소리도 켤 수 있어요.</p>'+
  '<p><b>만지고 놀기</b><br>탐험 중 물건 가까이에서 화면 속 물건이나 노란 버튼을 누르세요. 문과 상자를 열고, 조명과 분수를 켜고, 동물을 쓰다듬을 수 있어요. 컴퓨터에서는 E 키도 쓸 수 있어요. 우리 반 → 상호작용 연습 마당에서 먼저 해 보세요.</p>'+
- '<p><b>우리 반</b><br>선생님이 교실을 만들고, 학생은 교실 코드와 번호로 입장해요. QR로 입장하면 교실 코드가 자동으로 입력돼요. 처음에는 1~5번, 6~10번, 11~15번이 같은 모둠이에요. 선생님이 모둠마다 주거·상업·공공·공원·놀이 구역을 정해 줘요. 우리 모둠 구역(96×96칸)을 함께 실시간으로 지어요.</p>'+
+ '<p><b>우리 반</b><br>선생님이 교실을 만들고, 학생은 교실 코드와 번호로 입장해요. QR로 입장하면 교실 코드가 자동으로 입력돼요. 처음에는 1~6번, 7~12번, 13~18번이 같은 모둠이에요. 선생님이 모둠마다 주거·상업·공공·공원·놀이 구역을 정해 줘요. 우리 모둠 구역(96×96칸)을 함께 실시간으로 지어요.</p>'+
  '<p><b>연결 도로</b><br>구역 네 변 가운데의 도로는 지울 수 없어요. 이 도로를 마을 안으로 이어 주면 세 구역이 하나의 도시로 이어져요.</p>'+
  '<p><b>걸으며 짓기</b><br>탐험하기를 누르면 내 캐릭터로 돌아다니며 지어요. 가까운 곳(7칸 안)을 톡 누르면 놓이고, 지우개를 고르면 부서져요. 한 칸 높이는 저절로 올라가고 점프(스페이스)로 두 칸까지 올라가요.</p>'+
  '<p><b>좀비 술래잡기</b><br>처음 좀비 몇 명이 생존자를 쫓아요. 좀비에게 닿으면 좀비 팀이 돼요. 보라색 자기장이 점점 줄어드니 안쪽에 있어야 해요. 밖에 5초 넘게 있으면 좀비가 돼요. 💨 달리기(Shift)로 잠깐 빨라질 수 있어요.</p>'+
@@ -6259,7 +6104,7 @@ $('help').onclick=()=>modal('건축가의 첫걸음',
  '<p><b>마을 탐험</b><br>왼쪽 원이나 방향키로 걷고 화면을 밀어 둘러봐요. 손 흔들기 버튼이나 H 키로 인사해요. 같은 공간에 있는 친구에게도 보여요.</p>')
 function downloadTown(){
    const link=document.createElement('a')
-   link.href=URL.createObjectURL(new Blob([JSON.stringify({version:5,size:team?TEAM:32,night,cells:world,labels:team?cloud.session?.labels?.[team]:localNames})],{type:'application/json'}))
+   link.href=URL.createObjectURL(new Blob([JSON.stringify({version:5,size:team?TEAM:32,night,cells:world})],{type:'application/json'}))
    link.download=team?team+'모둠.json':(room?.seat?room.seat+'번':'')+'꿈마을.json';link.click()
    setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
@@ -6314,11 +6159,7 @@ $('upload').onchange=async e=>{
  try{
    if(file.size>2500000)throw Error()
    const data=JSON.parse(await file.text())
-   const restored=decode(data)
-   if(readOnly()||team)throw Error()
-   localNames=validNames(data.labels,restored)
-   remember('dreamNames7',JSON.stringify(localNames))
-   change(restored)
+   change(decode(data))
    if(data.version>=4&&typeof data.night==='boolean')setNight(data.night)
    home()
  }catch{note('꿈마을에서 저장한 파일을 선택하세요.')}
@@ -6591,8 +6432,6 @@ function zombieLook(actor,on,skin){
 function zInfect(why){
  if(zMe)return
  zMe=true;zOutside=0
- flashCue('감염!','#bbffbd')
- chime(165)
  remember('dz'+zRound,'1')
  zombieLook(hero,true)
  note('🧟 '+why+' 이제 좀비 팀이에요. 생존자를 잡아요!')
@@ -6621,7 +6460,7 @@ function paintZ(){
      html='🧟 남은 시간 '+zClock(g.start+g.dur*1000-zNow())+' · 생존자 '+c.h.length+'명 · 좀비 '+c.z+'명<small>'+me+wait+(g.ring?' 보라색 자기장 안으로 들어가요.':'')+'</small>'
    }else if(st==='over')html='⏱️ 시간 끝! 결과를 모으는 중이에요.'
    else{
-     const w=Object.values(g.end.winners??{}).map(Number).filter(n=>seatNumbers.includes(n))
+     const w=g.end.winners||[]
      html=w.length?'🏆 생존자 승리!<small>끝까지 살아남은 친구: '+w.map(n=>n+'번').join(', ')+'</small>':'🧟 좀비 승리!<small>모두 좀비가 됐어요.</small>'
    }
  }
@@ -6632,21 +6471,17 @@ function paintZ(){
  zRun.classList.toggle('wait',left>0)
  zRun.textContent=performance.now()<zSprintUntil?'💨 달리는 중':left>0?'💨 '+Math.ceil(left/1000)+'초':'💨 달리기'
  zombieLook(hero,!!g&&zMe)
- roundVisuals(g,st)
 }
 function zTick(){
  const g=zGame(),st=zState(),tickNow=performance.now(),dt=Math.min(1.5,(tickNow-zTickAt)/1000)
  zTickAt=tickNow
  if(!g){
-   if(zRound)roundVisuals(null,'off')
    if(zRound){zRound='';zMe=false;zOutside=0;zombieLook(hero,false);zLastHtml='';paintBanner();refreshPeers()}
    zWall.visible=zEdge.visible=false;zDanger.classList.remove('on')
    return
  }
  if(g.round!==zRound){
-   leaveFrame()
    zRound=g.round;zOutside=0;zEnding=''
-   zSprintReady=zSprintUntil=0
    zMe=g.first.includes(room?.seat)||recall('dz'+g.round)==='1'
    refreshPeers()
  }
@@ -6715,364 +6550,5 @@ function zChanged(){
  }
  attempt()
 }
-</script>
-<script>
-const studio = $('studio')
-const nameTags = new T.Group()
-scene.add(nameTags)
-let choosingName = false
-let localNames = {}
-try { localNames = JSON.parse(recall('dreamNames7') || '{}') || {} } catch {}
-const trayObserver = new ResizeObserver(() => {
- const top = innerHeight - $('tray').getBoundingClientRect().top
- document.documentElement.style.setProperty('--trayTop', Math.ceil(top) + 'px')
-})
-trayObserver.observe($('tray'))
-
-function setupSeatReset(){
- const s=cloud.session
- if(!s||s.seat!==0||!joined||lan)return
- const box=document.createElement('section')
- box.style.cssText='border-top:1px solid #cbded7;margin-top:12px;padding-top:12px'
- box.innerHTML='<b>학생 기기 연결</b><div class="joinLine"><select id="resetNumber" aria-label="초기화할 학생 번호"><option value="">번호 선택</option>'+seatNumbers.map(n=>'<option value="'+n+'">'+n+'번</option>').join('')+'</select><button id="resetDevice" disabled style="color:#973b28">기기 초기화</button></div><small role="status" id="resetResult">선택한 번호의 기기 연결만 해제해요. 작품은 그대로 남아요.</small>'
- $('roster').append(box)
- const pick=$('resetNumber'),button=$('resetDevice'),msg=$('resetResult')
- pick.onchange=()=>{button.disabled=!pick.value;msg.textContent='작품과 모둠 배정은 그대로 남아요.'}
- const active=()=>cloud.session===s&&joined&&room?.seat===0&&room.code===s.code&&s.connected&&!s.denied
- async function clearMatching(ref,expected){
-   // Keep the current value cached while Firebase retries the conditional write.
-   const stop=s.db.onValue(ref,()=>{},()=>{})
-   try{
-     const value=(await s.db.get(ref)).val()
-     if(!active())throw Error()
-     if(value!==expected)return value==null
-     const result=await s.db.runTransaction(ref,v=>v===expected?null:undefined,{applyLocally:false})
-     return result.committed||result.snapshot.val()==null
-   }finally{stop()}
- }
- button.onclick=async()=>{
-   const n=Number(pick.value)
-   if(!seatNumbers.includes(n)||button.disabled)return
-   pick.disabled=button.disabled=true
-   const slot='s'+n,seatRef=s.ref('seats/'+slot)
-   try{
-     if(!active())throw Error()
-     msg.textContent='기기 연결을 확인하고 있어요…'
-     const uid=(await s.db.get(seatRef)).val()
-     if(!active()||!box.isConnected)throw Error()
-     if(uid==null){msg.textContent=n+'번은 이미 비어 있어요. 다시 입장해 주세요.';return}
-     if(typeof uid!=='string'||!/^[-_a-zA-Z0-9]+$/.test(uid))throw Error()
-     const online=peers.some(p=>p.seat===n)
-     if(!confirm(s.code+' 교실 · '+n+'번 기기 연결을 초기화할까요?\n'+(online?'현재 접속 중이에요. 저장하지 않은 변경은 사라질 수 있어요.\n':'')+'저장된 작품과 모둠 배정은 유지돼요.')){msg.textContent='초기화를 취소했어요.';return}
-     msg.textContent='연결을 해제하고 있어요…'
-     const userRef=s.ref('users/'+uid)
-     const linked=(await s.db.get(userRef)).val()
-     if(!active()||(await s.db.get(seatRef)).val()!==uid){msg.textContent='등록이 바뀌었어요. 번호를 다시 확인해 주세요.';return}
-     if(linked===slot)await clearMatching(userRef,slot)
-     if(!await clearMatching(seatRef,uid)){msg.textContent='다른 기기가 연결되어 초기화를 멈췄어요.';return}
-     msg.textContent=n+'번 기기 연결을 해제했어요. 같은 교실 코드로 다시 입장하세요.'
-   }catch{msg.textContent='초기화 여부를 확인하지 못했어요. 인터넷과 교사 권한을 확인하고 다시 시도하세요.'}
-   finally{pick.disabled=false;button.disabled=!pick.value}
- }
-}
-function teacherMenu(){
- setupSeatReset()
- const panel = $('classPanel')
- const tabs = document.createElement('div')
- tabs.className = 'teacherTabs'
- const roster = $('roster')
- roster.before(tabs)
- const rooms = $('teams')
- const groups = [
-   ['학생 관리', [roster, $('swap').closest('details')]],
-   ['모둠 관리', [$('zonePick'), $('districtTitle'), $('districtButtons'), rooms]],
-   ['함께 놀기', [$('activityPick')]]
- ]
- function selectTab(index){
-   groups.forEach(([,elements],i)=>{
-     for(const el of elements)el.hidden = i!==index
-     tabs.children[i].setAttribute('aria-pressed',String(i===index))
-   })
-   $('modal').scrollTop=0
- }
- groups.forEach(([name],i)=>{
-   const btn=document.createElement('button')
-   btn.textContent=name
-   btn.onclick=()=>selectTab(i)
-   tabs.append(btn)
- })
- panel.insertBefore($('timeSwitch'),$('exitRoom'))
- selectTab(zGame()||activity()!=='none'?2:0)
-}
-
-function openStudio(){
- modal('마을 작업실',
-   '<div id="studioMenu"><div class="actions"><button id="cameraMode" class="primary">작품 촬영</button><button id="exhibit">작품 전시회</button></div>'+
-   (!readOnly()&&!walking?'<button id="nameMode">건물 이름표 달기</button>':'')+
-   '<label>배경음악<input type="checkbox" id="musicToggle"></label>'+
-   '<label>효과음<input type="checkbox" id="soundToggle"></label></div>')
- $('cameraMode').onclick=()=>startFrame(false)
- if($('nameMode'))$('nameMode').onclick=()=>startFrame(true)
- $('exhibit').onclick=()=>runTask(showGallery)
- for(const [id,key] of [['musicToggle','music'],['soundToggle','effects']]){
-   const input=$(id)
-   input.checked=sound[key]
-   input.onchange=()=>{
-     sound[key]=input.checked
-     if(input.checked)enableSound()
-     if(key==='effects')chime(660)
-     if(key==='music')playBeat()
-   }
- }
-}
-studio.onclick=openStudio
-function startFrame(naming){
- $('modal').close()
- if(mode!=='single')setMode('single')
- choosingName=naming
- marker.visible=false
- document.body.classList.add('framing')
- $('photoBar').hidden=false
- $('shutter').hidden=naming
- $('frameHint').textContent=naming?'이름을 붙일 건물을 누르세요':''
- draw()
-}
-function leaveFrame(){
- choosingName=false
- document.body.classList.remove('framing')
- $('photoBar').hidden=true
- if(window.studioReady)draw()
-}
-$('frameExit').onclick=leaveFrame
-function photo(){
- marker.visible=false
- draw()
- const canvas=document.createElement('canvas')
- canvas.width=view.width
- canvas.height=view.height
- const ctx=canvas.getContext('2d')
- ctx.fillStyle=night?'#263864':'#95daf3'
- ctx.fillRect(0,0,canvas.width,canvas.height)
- ctx.drawImage(view,0,0)
- return canvas.toDataURL('image/png')
-}
-$('shutter').onclick=()=>{
- const link=document.createElement('a')
- link.download=(team?team+'모둠':'꿈마을')+'-작품.png'
- link.href=photo()
- link.click()
- leaveFrame()
- note('사진을 저장했어요.')
-}
-function exhibitImage(cells,side){
- const preview=new T.Scene()
- const models=batch()
- const group=new T.Group()
- models.add(-.5,-.55,-.5,side,1,side,'#92cc5b')
- for(const [id,[type,r,color]] of Object.entries(cells)){
-   const [x,y,z]=coords(id)
-   model(models,type,x,y===-1?.012:y,z,id,r,color)
- }
- models.flush(group)
- const lamp=new T.DirectionalLight(0xfff3db,2)
- lamp.position.copy(sun.position)
- preview.add(group,lamp,new T.HemisphereLight(0xfffaff,0xd9eaff,2))
- preview.background=new T.Color('#94d9ed')
- const cam=new T.OrthographicCamera(-side*.77,side*.77,side*.62,-side*.62,.1,side*6)
- cam.position.set(side,side*1.8,side*2.5)
- cam.lookAt(0,2,0)
- try{
-   renderer.setSize(720,580,false)
-   renderer.render(preview,cam)
-   return view.toDataURL('image/png')
- }finally{
-   group.children.forEach(m=>m.dispose())
-   resize()
- }
-}
-async function showGallery(){
- const online=joined&&room&&cloud.session
- const plots=online?(await classCall('city',{teams:true})).plots:[]
- modal(online?'우리 반 작품 전시회':'작품 전시회','<div id="gallery"></div>')
- $('modal').classList.add('large')
- function show(name,url){
-   const figure=document.createElement('figure')
-   const image=new Image()
-   image.src=url
-   image.alt=name
-   const caption=document.createElement('figcaption')
-   const link=document.createElement('a')
-   link.href=url
-   link.download=name+'.png'
-   link.textContent='사진 저장'
-   caption.append(name,link)
-   figure.append(image,caption)
-   $('gallery').append(figure)
- }
- if(online){
-   for(const p of plots)show(zoneLabel(p.n),exhibitImage(p.cells,p.size))
- }else show(city?'우리 도시':'내 마을',photo())
-}
-
-// Labels occupy virtual positions above the 32 buildable levels in the team's effect data.
-function validNames(labels,cells){
- return Object.fromEntries(Object.entries(labels||{}).filter(([id,item])=>
-   Object.hasOwn(cells,id)&&cells[id][0]===item?.type&&
-   typeof item.name==='string'&&item.name.length>0&&item.name.length<=24))
-}
-function pruneNames(){
- const next=validNames(localNames,world)
- if(!same(next,localNames)){
-   localNames=next
-   remember('dreamNames7',JSON.stringify(next))
- }
-}
-function labelKey(id){
- const [x,y,z]=coords(id)
- return key(x,y+100,z)
-}
-function readLabels(values){
- const labels={}
- for(const [id,value] of Object.entries(values||{})){
-   const [x,y,z]=coords(id)
-   if(y<99||y>131||typeof value!=='string')continue
-   try{
-     const item=JSON.parse(value)
-     if(typeof item?.name==='string'&&typeof item.type==='string')labels[key(x,y-100,z)]=item
-   }catch{}
- }
- return labels
-}
-function refreshNames(){
- for(const sprite of [...nameTags.children])removeAvatar(sprite)
- function addLabels(labels,dx=0,dz=0){
-   for(const [id,label] of Object.entries(labels||{})){
-     if(typeof label?.name!=='string'||!label.name.trim()||label.name.length>24)continue
-     const [x,y,z]=coords(id)
-     const cell=world[key(x+dx,y,z+dz)]
-     if(!cell||cell[0]!==label.type)continue
-     const sprite=tag(label.name,'#20594e')
-     sprite.position.set(x+dx,y+tall(cell[0])+1,z+dz)
-     sprite.userData.base=sprite.scale.clone()
-     nameTags.add(sprite)
-   }
- }
- if(place==='personal')addLabels(localNames)
- else if(team)addLabels(cloud.session?.labels?.[team])
- else if(place==='teams'&&city&&!city.local){
-   for(const p of city.plots)addLabels(cloud.session?.labels?.[p.n],p.x,p.z)
- }
-}
-function editName(px,py){
- const point=pickCell(px,py)
- if(!point||!world[point.id]||point.y<0){
-   $('frameHint').textContent='건물이나 소품을 골라 주세요'
-   return
- }
- leaveFrame()
- const id=point.id, type=world[id][0], session=cloud.session, targetTeam=team
- const labels=team?session?.labels?.[team]:localNames
- modal('건물 이름표','<input id="plateName" maxlength="24" placeholder="예) 햇살 도서관" aria-label="건물 이름"><div class="actions"><button id="clearPlate">이름표 지우기</button><button class="primary" id="setPlate">적용</button></div><p id="plateError" role="status"></p>')
- const input=$('plateName')
- input.value=labels?.[id]?.name||''
- input.focus()
- async function save(name){
-   if(readOnly()||team!==targetTeam||world[id]?.[0]!==type)return
-   const item=name?{name,type}:null
-   try{
-     if(team){
-       await session.db.set(session.ref('fx/t'+team+'/'+labelKey(id)),item?JSON.stringify(item):null)
-     }else{
-       const next={...localNames}
-       if(item)next[id]=item
-       else delete next[id]
-       localStorage.setItem('dreamNames7',JSON.stringify(next))
-       localNames=next
-     }
-     refreshNames()
-     draw()
-     if($('plateName')===input)$('modal').close()
-   }catch{if($('plateName')===input)$('plateError').textContent='저장하지 못했어요. 연결과 건축 시간을 확인해 주세요.'}
- }
- $('setPlate').onclick=()=>input.value.trim()?save(input.value.trim()):input.focus()
- $('clearPlate').onclick=()=>save('')
- input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('setPlate').click()}
-}
-
-const sound={music:false,effects:false,step:0}
-function enableSound(){
- const Audio=window.AudioContext||window.webkitAudioContext
- if(!Audio)return
- if(!sound.ctx)sound.ctx=new Audio()
- if(sound.ctx.state==='suspended')sound.ctx.resume().catch(()=>{})
-}
-function toneAt(hz,duration,level){
- const ctx=sound.ctx
- if(!ctx||document.hidden)return
- const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime
- osc.frequency.value=hz
- gain.gain.setValueAtTime(0,now)
- gain.gain.linearRampToValueAtTime(level,now+.012)
- gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
- osc.connect(gain).connect(ctx.destination)
- osc.start()
- osc.stop(now+duration+.02)
-}
-function chime(hz){if(sound.effects)toneAt(hz,.18,.075)}
-function playBeat(){
- if(!sound.music)return
- const chase=['play','ready'].includes(zState())
- const tune=chase?[147,220,175,165,147,294,262,220]:[392,494,587,659,587,494,440,330,392,523,659,784,659,523,494,330]
- toneAt(tune[sound.step++%tune.length],chase?.35:.8,.026)
-}
-setInterval(playBeat,540)
-let shownRound='',lastCue='',cueTimer
-function flashCue(text,color){
- const el=$('countIn')
- el.textContent=text
- el.style.color=color
- el.hidden=false
- clearTimeout(cueTimer)
- cueTimer=setTimeout(()=>el.hidden=true,850)
-}
-function roundVisuals(g,st){
- const running=st==='ready'||st==='play'
- document.body.classList.toggle('playingRound',running)
- banner.classList.toggle('zombieRound',!!g)
- const seconds=g?Math.ceil((g.start+g.dur*1000-zNow())/1000):0
- banner.classList.toggle('urgent',st==='play'&&seconds<=10)
- if(st!=='end'&&$('roundCard').open)$('roundCard').close()
- if(!g){$('countIn').hidden=true;lastCue='';return}
- const left=Math.ceil((g.start-zNow())/1000)
- const cue=st==='ready'?(left>3?'준비':String(left)):st==='play'&&left===0?'출발!':st==='play'&&seconds<=10?String(seconds):''
- if(cue&&cue!==lastCue){
-   if(st==='ready'||left===0)flashCue(cue,zMe?'#d7ffc2':'#fff')
-   chime(left===0?880:520)
- }
- lastCue=cue
- if(st!=='end'||shownRound===g.round)return
- shownRound=g.round
- const winners=Object.values(g.end.winners??{}).map(Number).filter(n=>seatNumbers.includes(n))
- const card=$('roundCard')
- card.classList.toggle('zombie',!winners.length)
- $('roundIcon').textContent=winners.length?'🏆':'🧟'
- $('roundTitle').textContent=winners.length?'생존자 승리!':'좀비 승리!'
- $('roundText').textContent=winners.length?'끝까지 살아남은 친구\n'+winners.map(n=>n+'번').join(' · '):'모두 좀비가 됐어요.'
- card.querySelectorAll('i').forEach(el=>el.remove())
- for(let i=0;i<24;i++){
-   const bit=document.createElement('i')
-   bit.style.left=Math.random()*100+'%'
-   bit.style.background=['#ffca53','#73ceaa','#a48be4','#eb907f'][i%4]
-   bit.style.animationDelay=Math.random()*.7+'s'
-   card.append(bit)
- }
- chime(784)
- card.showModal()
-}
-$('dismissRound').onclick=()=>$('roundCard').close()
-refreshNames()
-
-window.studioReady=true
-draw()
 </script>
 </body></html>

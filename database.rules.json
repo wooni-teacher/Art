@@ -10,7 +10,7 @@
           ".validate": "newData.hasChildren(['owner','mode','groups']) && (newData.child('mode').val() === 'build' || newData.child('mode').val() === 'tour')",
           "groups": {
             "$slot": {
-              ".validate": "$slot.matches(/^s([1-9]|1[0-5])$/) && (newData.val() === 't1' || newData.val() === 't2' || newData.val() === 't3')"
+              ".validate": "$slot.matches(/^s([1-9]|1[0-8])$/) && (newData.val() === 't1' || newData.val() === 't2' || newData.val() === 't3')"
             }
           },
           "zones": {
@@ -25,7 +25,7 @@
         "seats": {
           ".read": "auth != null && (root.child('teachers').child(auth.uid).isString() && root.child('teachers').child(auth.uid).val() === root.child('registration').val())",
           "$slot": {
-            ".write": "auth != null && $slot.matches(/^s([1-9]|1[0-5])$/) && root.child('dream6').child($room).child('settings').exists() && ((!data.exists() && newData.val() === auth.uid && (root.child('dream6').child($room).child('users').child(auth.uid).val() == null || root.child('dream6').child($room).child('users').child(auth.uid).val() === $slot)) || (data.val() === auth.uid && (newData.val() === auth.uid || !newData.exists())) || ((root.child('teachers').child(auth.uid).isString() && root.child('teachers').child(auth.uid).val() === root.child('registration').val()) && !newData.exists()))"
+            ".write": "auth != null && $slot.matches(/^s([1-9]|1[0-8])$/) && root.child('dream6').child($room).child('settings').exists() && ((!data.exists() && newData.val() === auth.uid && (root.child('dream6').child($room).child('users').child(auth.uid).val() == null || root.child('dream6').child($room).child('users').child(auth.uid).val() === $slot)) || (data.val() === auth.uid && (newData.val() === auth.uid || !newData.exists())) || ((root.child('teachers').child(auth.uid).isString() && root.child('teachers').child(auth.uid).val() === root.child('registration').val()) && !newData.exists()))"
           }
         },
         "users": {
@@ -86,7 +86,7 @@
         "plots": {
           ".read": "auth != null && ((root.child('teachers').child(auth.uid).isString() && root.child('teachers').child(auth.uid).val() === root.child('registration').val()) || (root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid))",
           "$slot": {
-            ".write": "auth != null && $slot.matches(/^s([1-9]|1[0-5])$/) && newData.exists() && ((root.child('teachers').child(auth.uid).isString() && root.child('teachers').child(auth.uid).val() === root.child('registration').val()) || ((root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid) && root.child('dream6').child($room).child('users').child(auth.uid).val() === $slot && root.child('dream6').child($room).child('settings').child('mode').val() === 'build'))",
+            ".write": "auth != null && $slot.matches(/^s([1-9]|1[0-8])$/) && newData.exists() && ((root.child('teachers').child(auth.uid).isString() && root.child('teachers').child(auth.uid).val() === root.child('registration').val()) || ((root.child('dream6').child($room).child('users').child(auth.uid).val() != null && root.child('dream6').child($room).child('seats').child(root.child('dream6').child($room).child('users').child(auth.uid).val()).val() === auth.uid) && root.child('dream6').child($room).child('users').child(auth.uid).val() === $slot && root.child('dream6').child($room).child('settings').child('mode').val() === 'build'))",
             ".validate": "newData.isString() && newData.val().length <= 1700000"
           }
         },
